@@ -10,7 +10,7 @@ FILEPATH = /home/ubuntu/BY_LAB/Lab/tests/test1.sysy
 
 PFILE = $(shell find . -name "SysYParser.g4")
 LFILE = $(shell find . -name "SysYLexer.g4")
-JAVAFILE = $(shell find . -name "*.java")
+JAVAFILE = $(shell find ./src/main -name "*.java")
 ANTLRPATH = $(shell find /usr/local/lib -name "antlr-*-complete.jar")
  
 
