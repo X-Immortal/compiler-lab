@@ -60,7 +60,7 @@ public class SysYLexerHelper {
       case SysYLexer.HEX_CONST:
         return "INTEGER_CONST";
       default:
-        return SysYLexer.ruleNames[typeId];
+        return SysYLexer.ruleNames[typeId - 1];
     }
   }
 }
