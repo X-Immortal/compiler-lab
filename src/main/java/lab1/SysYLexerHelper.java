@@ -14,6 +14,7 @@ public class SysYLexerHelper {
   public static void lexicalAnalysis(String[] args) throws IOException {
     if (args.length != 1) {
       System.err.println("input path is required");
+      System.exit(1);
     }
 
     CharStream input = CharStreams.fromFileName(args[0]);
