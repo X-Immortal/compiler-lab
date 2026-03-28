@@ -34,10 +34,11 @@ public class SysYLexerHelper {
 
   private static void printTokensInformation(List<? extends Token> tokens) {
     for (Token token : tokens) {
-      System.err.printf("%s %s at Line %d.\n",
+      System.err.printf("%s %s at Line %d.%s",
           getTokenType(token),
           getTokenText(token),
-          token.getLine());
+          token.getLine(),
+          System.lineSeparator());
     }
   }
 
