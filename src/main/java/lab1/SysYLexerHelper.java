@@ -34,7 +34,7 @@ public class SysYLexerHelper {
 
   private static void printTokensInformation(List<? extends Token> tokens) {
     for (Token token : tokens) {
-      System.err.printf("%s %s at line %d.\n",
+      System.err.printf("%s %s at Line %d.\n",
           getTokenType(token),
           getTokenText(token),
           token.getLine());
