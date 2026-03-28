@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 
 public class SysYLexerErrorListener extends BaseErrorListener {
   private boolean error = false;
-  private static final String ERROR_MSG_FMT = "Error type %s at line %d: %s";
+  private static final String ERROR_MSG_FMT = "Error type %s at line %d: %s.";
   private String errorMsg = null;
 
   @Override
