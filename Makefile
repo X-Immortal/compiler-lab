@@ -33,12 +33,10 @@ test: compile
 
 
 clean:
-	rm -f src/*.tokens
-	rm -f src/*.interp
-	rm -f src/SysYLexer.java src/SysYParser.java src/SysYParserBaseListener.java src/SysYParserBaseVisitor.java src/SysYParserListener.java src/SysYParserVisitor.java
+	find src/main/antlr -type f \( -name "*.tokens" -o -name "*.interp" -o -name "*Lexer.java" -o -name "*Parser.java" -o -name "*BaseListener.java" -o -name "*Listener.java" -o -name "*BaseVisitor.java" -o -name "*Visitor.java" \) -delete
 	rm -rf classes
 	rm -rf out
-	rm -rf src/.antlr
+	rm -rf src/main/antlr/.antlr
 
 
 submit: clean
@@ -47,4 +45,3 @@ submit: clean
 
 
 .PHONY: compile antlr test run clean submit
-
