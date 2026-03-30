@@ -43,9 +43,6 @@ public class SysYCodeFormatter {
 
   private void decreaseIndentLevel() {
     indentLevel--;
-  }
-
-  private void backspace() {
     sb.delete(sb.length() - INDENT.length(), sb.length());
   }
 
@@ -59,7 +56,6 @@ public class SysYCodeFormatter {
         visit(ctx.getChild(i));
       }
       decreaseIndentLevel();
-      backspace();
       visitTerminal(ctx.R_BRACE());
       newLine();
       return null;
@@ -92,7 +88,6 @@ public class SysYCodeFormatter {
       visit(ctx.stmt(0));
       if (!(ctx.stmt(0) instanceof SysYParser.BlockStmtContext)) {
         decreaseIndentLevel();
-        backspace();
       }
 
       if (ctx.ELSE() != null) {
@@ -109,7 +104,6 @@ public class SysYCodeFormatter {
         if (!(ctx.stmt(1) instanceof SysYParser.BlockStmtContext) &&
           !(ctx.stmt(1) instanceof SysYParser.IfElseStmtContext)) {
           decreaseIndentLevel();
-          backspace();
         }
       }
       return null;
@@ -141,7 +135,6 @@ public class SysYCodeFormatter {
       visit(ctx.stmt());
       if (!(ctx.stmt() instanceof SysYParser.BlockStmtContext)) {
         decreaseIndentLevel();
-        backspace();
       }
       return null;
     }
