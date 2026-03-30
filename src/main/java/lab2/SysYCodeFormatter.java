@@ -37,14 +37,29 @@ public class SysYCodeFormatter {
     addIndent();
   }
 
+  private void increaseIndentLevel() {
+    indentLevel++;
+  }
+
+  private void decreaseIndentLevel() {
+    indentLevel--;
+  }
+
+  private void backspace() {
+    sb.delete(sb.length() - INDENT.length(), sb.length());
+  }
+
   private class FormatterVisitor extends SysYParserBaseVisitor<Void> {
     @Override
     public Void visitBlock(SysYParser.BlockContext ctx) {
       visitTerminal(ctx.L_BRACE());
+      increaseIndentLevel();
       newLine();
       for (int i = 1; i < ctx.getChildCount() - 1; i++) {
         visit(ctx.getChild(i));
       }
+      decreaseIndentLevel();
+      backspace();
       visitTerminal(ctx.R_BRACE());
       newLine();
       return null;
