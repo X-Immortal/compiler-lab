@@ -45,9 +45,9 @@ public class SysYLexerHelper {
   private static String getTokenText(Token token) {
     switch (token.getType()) {
       case SysYLexer.OCTONARY_CONST:
-        return String.valueOf(Integer.parseInt(token.getText(), 8));
+        return String.valueOf(Long.parseLong(token.getText(), 8));
       case SysYLexer.HEX_CONST:
-        return String.valueOf(Integer.parseInt(token.getText().substring(2), 16));
+        return String.valueOf(Long.parseLong(token.getText().substring(2), 16));
       default:
         return token.getText();
     }
