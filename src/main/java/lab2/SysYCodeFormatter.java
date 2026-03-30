@@ -104,7 +104,6 @@ public class SysYCodeFormatter {
         } else {
           increaseIndentLevel();
           newLine();
-          decreaseIndentLevel();
         }
         visit(ctx.stmt(1));
         if (!(ctx.stmt(1) instanceof SysYParser.BlockStmtContext) &&
