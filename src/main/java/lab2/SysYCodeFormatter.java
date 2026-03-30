@@ -86,7 +86,9 @@ public class SysYCodeFormatter {
       if (ctx.stmt(0) instanceof SysYParser.BlockStmtContext) {
         addSpace();
       } else {
+        increaseIndentLevel();
         newLine();
+        decreaseIndentLevel();
       }
       visit(ctx.stmt(0));
 
@@ -96,7 +98,13 @@ public class SysYCodeFormatter {
         if (ctx.stmt(1) instanceof SysYParser.BlockStmtContext) {
           addSpace();
         } else {
+          if (!(ctx.stmt(1) instanceof SysYParser.IfElseStmtContext)) {
+            increaseIndentLevel();
+          }
           newLine();
+          if (!(ctx.stmt(1) instanceof SysYParser.IfElseStmtContext)) {
+            decreaseIndentLevel();
+          }
         }
         visit(ctx.stmt(1));
       }
@@ -124,7 +132,9 @@ public class SysYCodeFormatter {
       if (ctx.stmt() instanceof SysYParser.BlockStmtContext) {
         addSpace();
       } else {
+        increaseIndentLevel();
         newLine();
+        decreaseIndentLevel();
       }
       visit(ctx.stmt());
       return null;
