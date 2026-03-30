@@ -116,6 +116,16 @@ public class SysYCodeFormatter {
     }
 
     @Override
+    public Void visitPlusMinusExp(SysYParser.PlusMinusExpContext ctx) {
+      visit(ctx.exp(0));
+      addSpace();
+      visit(ctx.getChild(1));
+      addSpace();
+      visit(ctx.exp(1));
+      return null;
+    }
+
+    @Override
     public Void visitTerminal(TerminalNode node) {
       switch (node.getSymbol().getType()) {
         case SysYLexer.CONST:
