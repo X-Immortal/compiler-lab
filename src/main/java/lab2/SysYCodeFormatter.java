@@ -154,7 +154,6 @@ public class SysYCodeFormatter {
         case SysYLexer.INT:
         case SysYLexer.VOID:
         case SysYLexer.IF:
-        case SysYLexer.ELSE:
         case SysYLexer.WHILE:
         case SysYLexer.COMMA:
           addToken(node.getText());
