@@ -1,5 +1,6 @@
 package lab1;
 
+import SysY.SysYLexer;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.Token;

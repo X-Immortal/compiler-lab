@@ -1,7 +1,7 @@
 lexer grammar SysYLexer;
 
 @header {
-package lab1;
+package SysY;
 }
 
 CONST : 'const' ;
