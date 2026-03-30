@@ -29,7 +29,7 @@ public class SysYParserHelper {
       printErrorMessages(errorListener);
     } else {
       SysYCodeFormatter formatter = new SysYCodeFormatter(tree);
-      System.out.println(formatter.getFormattedCode());
+      System.out.print(formatter.getFormattedCode());
     }
   }
 
