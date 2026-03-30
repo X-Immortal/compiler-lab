@@ -137,9 +137,12 @@ public class SysYCodeFormatter {
       } else {
         increaseIndentLevel();
         newLine();
-        decreaseIndentLevel();
       }
       visit(ctx.stmt());
+      if (!(ctx.stmt() instanceof SysYParser.BlockStmtContext)) {
+        decreaseIndentLevel();
+        backspace();
+      }
       return null;
     }
 
