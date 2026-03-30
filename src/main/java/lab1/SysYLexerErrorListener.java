@@ -4,13 +4,15 @@ import org.antlr.v4.runtime.BaseErrorListener;
 import org.antlr.v4.runtime.RecognitionException;
 import org.antlr.v4.runtime.Recognizer;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class SysYLexerErrorListener extends BaseErrorListener {
   private boolean error = false;
   private static final String ERROR_MSG_FMT = "Error type %s at Line %d: %s.";
-  private String errorMsg = null;
+  private final List<String> errorMsgs = new ArrayList<>();
 
   @Override
   public void syntaxError(Recognizer<?, ?> recognizer,
@@ -20,10 +22,10 @@ public class SysYLexerErrorListener extends BaseErrorListener {
                           String msg,
                           RecognitionException e) {
     error = true;
-    errorMsg = String.format(ERROR_MSG_FMT,
+    errorMsgs.add(String.format(ERROR_MSG_FMT,
         "A",
         line,
-        String.format("Mysterious character \"%s\"", getUnrecognizedToken(msg)));
+        String.format("Mysterious character \"%s\"", getUnrecognizedToken(msg))));
   }
 
   private static String getUnrecognizedToken(String msg) {
@@ -36,7 +38,7 @@ public class SysYLexerErrorListener extends BaseErrorListener {
     return error;
   }
 
-  public String getErrorMsg() {
-    return errorMsg;
+  public List<String> getErrorMsgs() {
+    return errorMsgs;
   }
 }

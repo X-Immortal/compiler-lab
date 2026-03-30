@@ -26,19 +26,24 @@ public class SysYLexerHelper {
 
     List<? extends Token> tokens = lexer.getAllTokens();
     if (errorListener.hasError()) {
-      System.err.println(errorListener.getErrorMsg());
+      printErrorMessages(errorListener);
     } else {
       printTokensInformation(tokens);
     }
   }
 
+  private static void printErrorMessages(SysYLexerErrorListener errorListener) {
+    for (String errorMsg : errorListener.getErrorMsgs()) {
+      System.err.println(errorMsg);
+    }
+  }
+
   private static void printTokensInformation(List<? extends Token> tokens) {
     for (Token token : tokens) {
-      System.err.printf("%s %s at Line %d.%s",
+      System.err.printf("%s %s at Line %d.\n",
           getTokenType(token),
           getTokenText(token),
-          token.getLine(),
-          System.lineSeparator());
+          token.getLine());
     }
   }
 
