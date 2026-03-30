@@ -16,9 +16,3 @@
 /src/main/antlr/**
 !/src/main/antlr/**/
 !/src/main/antlr/**/*.g4
-#/src/*Lexer.java
-#/src/*Parser.java
-#/src/*ParserBaseListener.java
-#/src/*ParserBaseVisitor.java
-#/src/*ParserListener.java
-#/src/*ParserVisitor.java
