@@ -24,15 +24,18 @@ public class SysYParserHelper {
     parser.removeErrorListeners();
     parser.addErrorListener(errorListener);
 
-   ParseTree tree = parser.program();
-   if (errorListener.hasError()) {
-    printErrorMessages(errorListener);
-    return;
-   }
+    ParseTree tree = parser.program();
+    if (errorListener.hasError()) {
+      printErrorMessages(errorListener);
+    } else {
+      SysYCodeFormatter formatter = new SysYCodeFormatter(tree);
+      System.out.println(formatter.getFormattedCode());
+    }
   }
 
   private static void printErrorMessages(SysYParserErrorListener errorListener) {
     for (String errorMsg : errorListener.getErrorMsgs()) {
       System.out.println(errorMsg);
     }
-  }}
+  }
+}
