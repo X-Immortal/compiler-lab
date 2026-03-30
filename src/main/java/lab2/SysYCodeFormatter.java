@@ -148,6 +148,8 @@ public class SysYCodeFormatter {
           addToken(node.getText());
           newLine();
           break;
+        case SysYLexer.EOF:
+          break;
         default:
           addToken(node.getText());
       }
