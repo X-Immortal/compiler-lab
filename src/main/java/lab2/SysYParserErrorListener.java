@@ -13,9 +13,6 @@ public class SysYParserErrorListener extends SysYErrorListener {
                           String msg,
                           RecognitionException e) {
     error = true;
-    errorMsgs.add(String.format(ERROR_MSG_FMT,
-        "B",
-        line,
-        msg));
+    errorMsgs.add(String.format(ERROR_MSG_FMT, "B", line, msg));
   }
 }

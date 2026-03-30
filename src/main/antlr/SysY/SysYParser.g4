@@ -42,23 +42,23 @@ funcFParam : bType IDENT (L_BRACKT R_BRACKT (L_BRACKT exp R_BRACKT)*)? ;
 
 block : L_BRACE (decl | stmt)* R_BRACE ;
 
-stmt : exp? SEMICOLON
-     | lVal ASSIGN exp SEMICOLON
-     | block
-     | IF L_PAREN cond R_PAREN stmt (ELSE stmt)?
-     | WHILE L_PAREN cond R_PAREN stmt
-     | BREAK SEMICOLON
-     | CONTINUE SEMICOLON
-     | RETURN exp? SEMICOLON
+stmt : exp? SEMICOLON                               # ExpStmt
+     | lVal ASSIGN exp SEMICOLON                    # AssignmentStmt
+     | block                                        # BlockStmt
+     | IF L_PAREN cond R_PAREN stmt (ELSE stmt)?    # IfElseStmt
+     | WHILE L_PAREN cond R_PAREN stmt              # WhileStmt
+     | BREAK SEMICOLON                              # BreakStmt
+     | CONTINUE SEMICOLON                           # ContinueStmt
+     | RETURN exp? SEMICOLON                        # ReturnStmt
      ;
 
-exp : number
-    | lVal
-    | IDENT L_PAREN funcRParams? R_PAREN
-    | L_PAREN exp R_PAREN
-    | unaryOp exp
-    | exp (MUL | DIV | MOD) exp
-    | exp (PLUS | MINUS) exp
+exp : number                                        # NumberExp
+    | lVal                                          # LValExp
+    | IDENT L_PAREN funcRParams? R_PAREN            # FuncCallExp
+    | L_PAREN exp R_PAREN                           # ParensExp
+    | unaryOp exp                                   # UnaryOpExp
+    | exp (MUL | DIV | MOD) exp                     # MulDivModExp
+    | exp (PLUS | MINUS) exp                        # PlusMinusExp
     ;
 
 cond : exp
