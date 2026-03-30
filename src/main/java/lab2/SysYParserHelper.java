@@ -33,6 +33,6 @@ public class SysYParserHelper {
 
   private static void printErrorMessages(SysYParserErrorListener errorListener) {
     for (String errorMsg : errorListener.getErrorMsgs()) {
-      System.err.println(errorMsg);
+      System.out.println(errorMsg);
     }
   }}
