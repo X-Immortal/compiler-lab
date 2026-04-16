@@ -273,7 +273,7 @@ public class SymbolTable {
       Type lhs = base;
       for (SysYParser.ConstExpContext expCtx : ctx.constExp()) {
         visitConstExp(expCtx);
-        lhs = new ArrayType(base);
+        lhs = new ArrayType(lhs);
       }
       currentScope.define(symbol.getText(), lhs);
 
@@ -312,7 +312,7 @@ public class SymbolTable {
       Type lhs = base;
       for (SysYParser.ConstExpContext expCtx : ctx.constExp()) {
         visitConstExp(expCtx);
-        lhs = new ArrayType(base);
+        lhs = new ArrayType(lhs);
       }
       currentScope.define(symbol.getText(), lhs);
 
