@@ -61,7 +61,7 @@ public class SymbolTable {
 
       Type type = visitBType(ctx.bType()).get(0);
       if (!ctx.L_BRACKT().isEmpty()) {
-        type = new ArrayType(type);
+        type = ArrayType.defaultInstance;
       }
       currentScope.define(symbol.getText(), type);
       return List.of(type);
@@ -120,6 +120,7 @@ public class SymbolTable {
           if (!(type instanceof ArrayType)) {
             if (isArr) {
               isArr = false;
+              type = UnknownType.instance;
               reporter.report(SemanticErrorReporter.ErrorType.INVALID_BRACKT, symbol.getLine(), symbol.getText());
             }
           } else {
@@ -155,8 +156,9 @@ public class SymbolTable {
         if (ctx.funcRParams() != null) {
           rParamsType = visitFuncRParams(ctx.funcRParams());
         }
-        if (!Objects.equals(fParamsType, rParamsType)) {
+        if (!Objects.equals(fParamsType, rParamsType) && !rParamsType.contains(UnknownType.instance)) {
           reporter.report(SemanticErrorReporter.MISMATCHED_FUNC_PARAM, symbol.getLine(), symbol.getText());
+          return List.of(UnknownType.instance);
         }
         return List.of(funcType.getRetType());
       }
@@ -228,10 +230,12 @@ public class SymbolTable {
       List<Type> lhs = visitLVal(ctx.lVal());
       if (lhs.get(0) instanceof FunctionType) {
         reporter.report(SemanticErrorReporter.NOT_A_L_VAL, symbol.getLine(), symbol.getText());
+        lhs = List.of(UnknownType.instance);
       }
       List<Type> rhs = visit(ctx.exp());
       if (!Objects.equals(lhs, rhs)) {
         reporter.report(SemanticErrorReporter.MISMATCHED_ASSIGN, symbol.getLine(), symbol.getText());
+        return List.of(UnknownType.instance);
       }
       return lhs;
     }
@@ -246,7 +250,7 @@ public class SymbolTable {
       if (!Objects.equals(retType.get(0), currentRetType)) {
         reporter.report(SemanticErrorReporter.MISMATCHED_RET, symbol.getLine(), symbol.getText());
       }
-      return retType;
+      return null;
     }
 
     @Override

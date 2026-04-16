@@ -19,8 +19,7 @@ public class TypeChecker {
 
     SymbolTable table = new SymbolTable(parser.program());
     if (table.reporter.hasError()) {
-//      table.reporter.getErrorMsgs().forEach(System.err::println);
-      System.err.println("No semantic errors in the program!");
+      table.reporter.getErrorMsgs().forEach(System.err::println);
     } else {
       System.err.println("No semantic errors in the program!");
     }
