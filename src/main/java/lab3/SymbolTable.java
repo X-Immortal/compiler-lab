@@ -110,7 +110,9 @@ public class SymbolTable {
       }
 
       if (type instanceof FunctionType) {
-        reporter.report(SemanticErrorReporter.INVALID_BRACKT, symbol.getLine(), symbol.getText());
+        if (!ctx.exp().isEmpty()) {
+          reporter.report(SemanticErrorReporter.INVALID_BRACKT, symbol.getLine(), symbol.getText());
+        }
         ctx.exp().forEach(this::visit);
       } else {
         boolean isArr = true;
