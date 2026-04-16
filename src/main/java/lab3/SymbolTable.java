@@ -112,8 +112,6 @@ public class SymbolTable {
       if (type instanceof FunctionType) {
         if (!ctx.exp().isEmpty()) {
           reporter.report(SemanticErrorReporter.INVALID_BRACKT, symbol.getLine(), symbol.getText());
-        } else {
-          reporter.report(SemanticErrorReporter.NOT_A_L_VAL, symbol.getLine(), symbol.getText());
         }
         ctx.exp().forEach(this::visit);
       } else {
@@ -228,6 +226,9 @@ public class SymbolTable {
     public List<Type> visitAssignmentStmt(SysYParser.AssignmentStmtContext ctx) {
       Token symbol = ctx.ASSIGN().getSymbol();
       List<Type> lhs = visitLVal(ctx.lVal());
+      if (lhs.get(0) instanceof FunctionType) {
+        reporter.report(SemanticErrorReporter.NOT_A_L_VAL, symbol.getLine(), symbol.getText());
+      }
       List<Type> rhs = visit(ctx.exp());
       if (!Objects.equals(lhs, rhs)) {
         reporter.report(SemanticErrorReporter.MISMATCHED_ASSIGN, symbol.getLine(), symbol.getText());
