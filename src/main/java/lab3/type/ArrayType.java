@@ -4,7 +4,7 @@ import java.util.Objects;
 
 public class ArrayType extends Type {
   private final Type elementType;
-  public static final ArrayType defaultInstance = new ArrayType(UnknownType.instance);
+  public static final ArrayType defaultInstance = new ArrayType(BasicType.INT);
 
   public ArrayType(Type elementType) {
     this.elementType = elementType;
