@@ -318,5 +318,15 @@ public class SymbolTable {
         }
       }
     }
+
+    @Override
+    public List<Type> visitInitVal(SysYParser.InitValContext ctx) {
+      if (ctx.exp() != null) {
+        return visit(ctx.exp());
+      } else {
+        ctx.initVal().forEach(this::visitInitVal);
+        return List.of(ArrayType.defaultInstance);
+      }
+    }
   }
 }
