@@ -52,7 +52,6 @@ public class SymbolTable {
       currentScope.define(symbol.getText(), lhs);
 
       Type rhs = visitConstInitVal(ctx.constInitVal()).get(0);
-      // TODO
       if ((lhs instanceof ArrayType && !Objects.equals(ArrayType.defaultInstance, rhs)) ||
           (lhs instanceof BasicType && !Objects.equals(lhs, rhs))) {
         reporter.report(SemanticErrorReporter.MISMATCHED_ASSIGN, symbol.getLine(), symbol.getText());
