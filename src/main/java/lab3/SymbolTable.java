@@ -120,7 +120,6 @@ public class SymbolTable {
           if (!(type instanceof ArrayType)) {
             if (isArr) {
               isArr = false;
-              type = UnknownType.instance;
               reporter.report(SemanticErrorReporter.ErrorType.INVALID_BRACKT, symbol.getLine(), symbol.getText());
             }
           } else {
@@ -156,9 +155,8 @@ public class SymbolTable {
         if (ctx.funcRParams() != null) {
           rParamsType = visitFuncRParams(ctx.funcRParams());
         }
-        if (!Objects.equals(fParamsType, rParamsType) && !rParamsType.contains(UnknownType.instance)) {
+        if (!Objects.equals(fParamsType, rParamsType)) {
           reporter.report(SemanticErrorReporter.MISMATCHED_FUNC_PARAM, symbol.getLine(), symbol.getText());
-          return List.of(UnknownType.instance);
         }
         return List.of(funcType.getRetType());
       }
@@ -230,12 +228,10 @@ public class SymbolTable {
       List<Type> lhs = visitLVal(ctx.lVal());
       if (lhs.get(0) instanceof FunctionType) {
         reporter.report(SemanticErrorReporter.NOT_A_L_VAL, symbol.getLine(), symbol.getText());
-        lhs = List.of(UnknownType.instance);
       }
       List<Type> rhs = visit(ctx.exp());
       if (!Objects.equals(lhs, rhs)) {
         reporter.report(SemanticErrorReporter.MISMATCHED_ASSIGN, symbol.getLine(), symbol.getText());
-        return List.of(UnknownType.instance);
       }
       return lhs;
     }
@@ -260,21 +256,21 @@ public class SymbolTable {
 
     @Override
     public List<Type> visitConstDecl(SysYParser.ConstDeclContext ctx) {
-      Type base = visitBType(ctx.bType()).get(0);
       for (SysYParser.ConstDefContext defCtx : ctx.constDef()) {
-        visitConstDef(defCtx, base);
+        visitConstDef(defCtx);
       }
       return null;
     }
 
-    public void visitConstDef(SysYParser.ConstDefContext ctx, Type base) {
+    @Override
+    public List<Type> visitConstDef(SysYParser.ConstDefContext ctx) {
       Token symbol = ctx.IDENT().getSymbol();
       if (currentScope.defined(symbol.getText())) {
         reporter.report(SemanticErrorReporter.REDEFINED_VAR, symbol.getLine(), symbol.getText());
-        return;
+        return null;
       }
 
-      Type lhs = base;
+      Type lhs = BasicType.INT;
       for (SysYParser.ConstExpContext expCtx : ctx.constExp()) {
         visitConstExp(expCtx);
         lhs = new ArrayType(lhs);
@@ -285,6 +281,7 @@ public class SymbolTable {
       if (!Objects.equals(lhs, rhs)) {
         reporter.report(SemanticErrorReporter.MISMATCHED_ASSIGN, symbol.getLine(), symbol.getText());
       }
+      return null;
     }
 
     @Override
@@ -299,21 +296,21 @@ public class SymbolTable {
 
     @Override
     public List<Type> visitVarDecl(SysYParser.VarDeclContext ctx) {
-      Type base = visitBType(ctx.bType()).get(0);
       for (SysYParser.VarDefContext defCtx : ctx.varDef()) {
-        visitVarDef(defCtx, base);
+        visitVarDef(defCtx);
       }
       return null;
     }
 
-    public void visitVarDef(SysYParser.VarDefContext ctx, Type base) {
+    @Override
+    public List<Type> visitVarDef(SysYParser.VarDefContext ctx) {
       Token symbol = ctx.IDENT().getSymbol();
       if (currentScope.defined(symbol.getText())) {
         reporter.report(SemanticErrorReporter.REDEFINED_VAR, symbol.getLine(), symbol.getText());
-        return;
+        return null;
       }
 
-      Type lhs = base;
+      Type lhs = BasicType.INT;
       for (SysYParser.ConstExpContext expCtx : ctx.constExp()) {
         visitConstExp(expCtx);
         lhs = new ArrayType(lhs);
@@ -326,6 +323,7 @@ public class SymbolTable {
           reporter.report(SemanticErrorReporter.MISMATCHED_ASSIGN, symbol.getLine(), symbol.getText());
         }
       }
+      return null;
     }
 
     @Override
