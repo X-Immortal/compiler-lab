@@ -16,7 +16,7 @@ public class ArrayType extends Type {
 
   @Override
   public boolean equals(Object o) {
-//    if (o instanceof UnknownType) return true;
+    if (o instanceof UnknownType) return true;
     if (!(o instanceof ArrayType)) return false;
     ArrayType arrayType = (ArrayType) o;
     return Objects.equals(elementType, arrayType.elementType);
