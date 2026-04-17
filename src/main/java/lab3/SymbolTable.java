@@ -298,6 +298,7 @@ public class SymbolTable {
       if (type instanceof FunctionType) {
         if (!ctx.exp().isEmpty()) {
           reporter.report(SemanticErrorReporter.INVALID_BRACKT, symbol.getLine(), symbol.getText());
+          type = UnknownType.instance;
         }
         ctx.exp().forEach(this::visit);
       } else {
