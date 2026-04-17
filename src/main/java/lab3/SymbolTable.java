@@ -32,6 +32,11 @@ public class SymbolTable {
 
   private class SymbolTableBuilder extends SysYParserBaseVisitor<List<Type>> {
     @Override
+    public List<Type> visitBType(SysYParser.BTypeContext ctx) {
+      return List.of(BasicType.INT);
+    }
+
+    @Override
     public List<Type> visitConstDef(SysYParser.ConstDefContext ctx) {
       Token symbol = ctx.IDENT().getSymbol();
       if (currentScope.defined(symbol.getText())) {
@@ -101,6 +106,28 @@ public class SymbolTable {
     }
 
     @Override
+    public List<Type> visitFuncDef(SysYParser.FuncDefContext ctx) {
+      Token symbol = ctx.IDENT().getSymbol();
+      if (currentScope.defined(symbol.getText())) {
+        reporter.report(SemanticErrorReporter.REDEFINED_FUNC, symbol.getLine(), symbol.getText());
+        return null;
+      }
+
+      currentRetType = visitFuncType(ctx.funcType()).get(0);
+      List<Type> paramsType = new ArrayList<>();
+      enterScope();
+      if (ctx.funcFParams() != null) {
+        paramsType = visitFuncFParams(ctx.funcFParams());
+      }
+      FunctionType type = new FunctionType(paramsType, currentRetType);
+      currentScope.getEnclosingScope().define(symbol.getText(), type);
+      visitBlock(ctx.block());
+      exitScope();
+      currentRetType = null;
+      return null;
+    }
+
+    @Override
     public List<Type> visitFuncType(SysYParser.FuncTypeContext ctx) {
       if (ctx.VOID() != null) {
         return List.of(BasicType.VOID);
@@ -137,24 +164,18 @@ public class SymbolTable {
     }
 
     @Override
-    public List<Type> visitFuncDef(SysYParser.FuncDefContext ctx) {
-      Token symbol = ctx.IDENT().getSymbol();
-      if (currentScope.defined(symbol.getText())) {
-        reporter.report(SemanticErrorReporter.REDEFINED_FUNC, symbol.getLine(), symbol.getText());
+    public List<Type> visitAssignmentStmt(SysYParser.AssignmentStmtContext ctx) {
+      Token symbol = ctx.ASSIGN().getSymbol();
+      List<Type> lhs = visitLVal(ctx.lVal());
+      if (lhs.get(0) instanceof FunctionType) {
+        Token lVal = ctx.lVal().IDENT().getSymbol();
+        reporter.report(SemanticErrorReporter.NOT_A_L_VAL, lVal.getLine(), lVal.getText());
         return null;
       }
-
-      currentRetType = visitFuncType(ctx.funcType()).get(0);
-      List<Type> paramsType = new ArrayList<>();
-      enterScope();
-      if (ctx.funcFParams() != null) {
-        paramsType = visitFuncFParams(ctx.funcFParams());
+      List<Type> rhs = visit(ctx.exp());
+      if (!Objects.equals(lhs, rhs)) {
+        reporter.report(SemanticErrorReporter.MISMATCHED_ASSIGN, symbol.getLine(), symbol.getText());
       }
-      FunctionType type = new FunctionType(paramsType, currentRetType);
-      currentScope.getEnclosingScope().define(symbol.getText(), type);
-      visitBlock(ctx.block());
-      exitScope();
-      currentRetType = null;
       return null;
     }
 
@@ -167,39 +188,23 @@ public class SymbolTable {
     }
 
     @Override
-    public List<Type> visitLVal(SysYParser.LValContext ctx) {
-      Token symbol = ctx.IDENT().getSymbol();
-      Type type = currentScope.resolve(symbol.getText());
-      if (type == null) {
-        reporter.report(SemanticErrorReporter.UNDEFINED_VAR, symbol.getLine(), symbol.getText());
-        if (!ctx.exp().isEmpty()) {
-          ctx.exp().forEach(this::visit);
-        }
-        return List.of(UnknownType.instance);
+    public List<Type> visitReturnStmt(SysYParser.ReturnStmtContext ctx) {
+      Token symbol = ctx.RETURN().getSymbol();
+      Type retType = BasicType.VOID;
+      if (ctx.exp() != null) {
+        retType = visit(ctx.exp()).get(0);
       }
-
-      if (type instanceof FunctionType) {
-        if (!ctx.exp().isEmpty()) {
-          reporter.report(SemanticErrorReporter.INVALID_BRACKT, symbol.getLine(), symbol.getText());
-        }
-        ctx.exp().forEach(this::visit);
-      } else {
-        boolean isArr = true;
-        for (SysYParser.ExpContext expCtx : ctx.exp()) {
-          if (!(type instanceof ArrayType)) {
-            if (isArr) {
-              isArr = false;
-              reporter.report(SemanticErrorReporter.ErrorType.INVALID_BRACKT, symbol.getLine(), symbol.getText());
-            }
-          } else {
-            type = ((ArrayType) type).getElementType();
-          }
-          visit(expCtx);
-        }
+      if (!Objects.equals(retType, currentRetType)) {
+        reporter.report(SemanticErrorReporter.MISMATCHED_RET, symbol.getLine(), symbol.getText());
       }
-
-      return List.of(type);
+      return null;
     }
+
+    @Override
+    public List<Type> visitNumberExp(SysYParser.NumberExpContext ctx) {
+      return List.of(BasicType.INT);
+    }
+
 
     @Override
     public List<Type> visitFuncCallExp(SysYParser.FuncCallExpContext ctx) {
@@ -211,7 +216,9 @@ public class SymbolTable {
           visitFuncRParams(ctx.funcRParams());
         }
         return List.of(UnknownType.instance);
-      } else if (!(type instanceof FunctionType)) {
+      }
+
+      if (!(type instanceof FunctionType)) {
         reporter.report(SemanticErrorReporter.INVALID_FUNC_CALL, symbol.getLine(), symbol.getText());
         if (ctx.funcRParams() != null) {
           visitFuncRParams(ctx.funcRParams());
@@ -232,17 +239,8 @@ public class SymbolTable {
     }
 
     @Override
-    public List<Type> visitFuncRParams(SysYParser.FuncRParamsContext ctx) {
-      List<Type> params = new ArrayList<>();
-      for (SysYParser.ParamContext paramCtx : ctx.param()) {
-        params.addAll(visitParam(paramCtx));
-      }
-      return params;
-    }
-
-    @Override
-    public List<Type> visitNumberExp(SysYParser.NumberExpContext ctx) {
-      return List.of(BasicType.INT);
+    public List<Type> visitParensExp(SysYParser.ParensExpContext ctx) {
+      return visit(ctx.exp());
     }
 
     @Override
@@ -287,46 +285,48 @@ public class SymbolTable {
     }
 
     @Override
-    public List<Type> visitParensExp(SysYParser.ParensExpContext ctx) {
-      return visit(ctx.exp());
+    public List<Type> visitLVal(SysYParser.LValContext ctx) {
+      Token symbol = ctx.IDENT().getSymbol();
+      Type type = currentScope.resolve(symbol.getText());
+      if (type == null) {
+        reporter.report(SemanticErrorReporter.UNDEFINED_VAR, symbol.getLine(), symbol.getText());
+        if (!ctx.exp().isEmpty()) {
+          ctx.exp().forEach(this::visit);
+        }
+        return List.of(UnknownType.instance);
+      }
+
+      if (type instanceof FunctionType) {
+        if (!ctx.exp().isEmpty()) {
+          reporter.report(SemanticErrorReporter.INVALID_BRACKT, symbol.getLine(), symbol.getText());
+        }
+        ctx.exp().forEach(this::visit);
+      } else {
+        boolean isArr = true;
+        for (SysYParser.ExpContext expCtx : ctx.exp()) {
+          if (!(type instanceof ArrayType)) {
+            if (isArr) {
+              isArr = false;
+              type = UnknownType.instance;
+              reporter.report(SemanticErrorReporter.ErrorType.INVALID_BRACKT, symbol.getLine(), symbol.getText());
+            }
+          } else {
+            type = ((ArrayType) type).getElementType();
+          }
+          visit(expCtx);
+        }
+      }
+
+      return List.of(type);
     }
 
     @Override
-    public List<Type> visitAssignmentStmt(SysYParser.AssignmentStmtContext ctx) {
-      Token symbol = ctx.ASSIGN().getSymbol();
-      List<Type> lhs = visitLVal(ctx.lVal());
-      if (lhs.get(0) instanceof FunctionType) {
-        reporter.report(SemanticErrorReporter.NOT_A_L_VAL, symbol.getLine(), symbol.getText());
+    public List<Type> visitFuncRParams(SysYParser.FuncRParamsContext ctx) {
+      List<Type> params = new ArrayList<>();
+      for (SysYParser.ParamContext paramCtx : ctx.param()) {
+        params.addAll(visitParam(paramCtx));
       }
-      List<Type> rhs = visit(ctx.exp());
-      if (!Objects.equals(lhs, rhs)) {
-        reporter.report(SemanticErrorReporter.MISMATCHED_ASSIGN, symbol.getLine(), symbol.getText());
-      }
-      return lhs;
+      return params;
     }
-
-    @Override
-    public List<Type> visitReturnStmt(SysYParser.ReturnStmtContext ctx) {
-      Token symbol = ctx.RETURN().getSymbol();
-      List<Type> retType = List.of(BasicType.VOID);
-      if (ctx.exp() != null) {
-        retType = visit(ctx.exp());
-      }
-      if (!Objects.equals(retType.get(0), currentRetType)) {
-        reporter.report(SemanticErrorReporter.MISMATCHED_RET, symbol.getLine(), symbol.getText());
-      }
-      return null;
-    }
-
-    @Override
-    public List<Type> visitBType(SysYParser.BTypeContext ctx) {
-      return List.of(BasicType.INT);
-    }
-
-
-
-
-
-
   }
 }
