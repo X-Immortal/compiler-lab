@@ -169,7 +169,7 @@ public class SymbolTable {
       if (lhs.get(0) instanceof FunctionType) {
         Token lVal = ctx.lVal().IDENT().getSymbol();
         reporter.report(SemanticErrorReporter.NOT_A_L_VAL, lVal.getLine(), lVal.getText());
-        return null;
+//        return null;
       }
       List<Type> rhs = visit(ctx.exp());
       if (!Objects.equals(lhs, rhs)) {
