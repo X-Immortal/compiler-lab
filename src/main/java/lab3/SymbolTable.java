@@ -32,6 +32,40 @@ public class SymbolTable {
 
   private class SymbolTableBuilder extends SysYParserBaseVisitor<List<Type>> {
     @Override
+    public List<Type> visitConstDef(SysYParser.ConstDefContext ctx) {
+      Token symbol = ctx.IDENT().getSymbol();
+      if (currentScope.defined(symbol.getText())) {
+        reporter.report(SemanticErrorReporter.REDEFINED_VAR, symbol.getLine(), symbol.getText());
+        return null;
+      }
+
+      Type lhs = BasicType.INT;
+      for (SysYParser.ConstExpContext expCtx : ctx.constExp()) {
+        visitConstExp(expCtx);
+        lhs = new ArrayType(lhs);
+      }
+      currentScope.define(symbol.getText(), lhs);
+
+      Type rhs = visitConstInitVal(ctx.constInitVal()).get(0);
+      // TODO
+      if ((lhs instanceof ArrayType && !Objects.equals(ArrayType.defaultInstance, rhs)) ||
+          (lhs instanceof BasicType && !Objects.equals(lhs, rhs))) {
+        reporter.report(SemanticErrorReporter.MISMATCHED_ASSIGN, symbol.getLine(), symbol.getText());
+      }
+      return null;
+    }
+
+    @Override
+    public List<Type> visitConstInitVal(SysYParser.ConstInitValContext ctx) {
+      if (ctx.constExp() != null) {
+        return visitConstExp(ctx.constExp());
+      } else {
+        ctx.constInitVal().forEach(this::visitConstInitVal);
+        return List.of(ArrayType.defaultInstance);
+      }
+    }
+
+    @Override
     public List<Type> visitFuncType(SysYParser.FuncTypeContext ctx) {
       if (ctx.VOID() != null) {
         return List.of(BasicType.VOID);
@@ -254,45 +288,8 @@ public class SymbolTable {
       return List.of(BasicType.INT);
     }
 
-    @Override
-    public List<Type> visitConstDecl(SysYParser.ConstDeclContext ctx) {
-      for (SysYParser.ConstDefContext defCtx : ctx.constDef()) {
-        visitConstDef(defCtx);
-      }
-      return null;
-    }
 
-    @Override
-    public List<Type> visitConstDef(SysYParser.ConstDefContext ctx) {
-      Token symbol = ctx.IDENT().getSymbol();
-      if (currentScope.defined(symbol.getText())) {
-        reporter.report(SemanticErrorReporter.REDEFINED_VAR, symbol.getLine(), symbol.getText());
-        return null;
-      }
 
-      Type lhs = BasicType.INT;
-      for (SysYParser.ConstExpContext expCtx : ctx.constExp()) {
-        visitConstExp(expCtx);
-        lhs = new ArrayType(lhs);
-      }
-      currentScope.define(symbol.getText(), lhs);
-
-      Type rhs = visitConstInitVal(ctx.constInitVal()).get(0);
-      if (!Objects.equals(lhs, rhs)) {
-        reporter.report(SemanticErrorReporter.MISMATCHED_ASSIGN, symbol.getLine(), symbol.getText());
-      }
-      return null;
-    }
-
-    @Override
-    public List<Type> visitConstInitVal(SysYParser.ConstInitValContext ctx) {
-      if (ctx.constExp() != null) {
-        return visitConstExp(ctx.constExp());
-      } else {
-        ctx.constInitVal().forEach(this::visitConstInitVal);
-        return List.of(ArrayType.defaultInstance);
-      }
-    }
 
     @Override
     public List<Type> visitVarDecl(SysYParser.VarDeclContext ctx) {
