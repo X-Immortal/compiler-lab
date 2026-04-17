@@ -13,7 +13,7 @@ public class BasicType extends Type {
 
   @Override
   public boolean equals(Object o) {
-    if (o instanceof UnknownType) return true;
+//    if (o instanceof UnknownType) return true;
     if (!(o instanceof BasicType)) return false;
     BasicType basicType = (BasicType) o;
     return Objects.equals(typeName, basicType.typeName);

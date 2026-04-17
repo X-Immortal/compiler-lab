@@ -306,7 +306,6 @@ public class SymbolTable {
           if (!(type instanceof ArrayType)) {
             if (isArr) {
               isArr = false;
-//              type = UnknownType.instance;
               reporter.report(SemanticErrorReporter.ErrorType.INVALID_BRACKT, symbol.getLine(), symbol.getText());
             }
           } else {
