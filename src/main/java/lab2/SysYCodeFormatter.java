@@ -76,33 +76,33 @@ public class SysYCodeFormatter {
     public Void visitIfElseStmt(SysYParser.IfElseStmtContext ctx) {
       visitTerminal(ctx.IF());
       visitTerminal(ctx.L_PAREN());
-      visitCond(ctx.cond());
+      visit(ctx.cond());
       visitTerminal(ctx.R_PAREN());
 
-      if (ctx.stmt(0) instanceof SysYParser.BlockStmtContext) {
+      if (ctx.ifStmt instanceof SysYParser.BlockStmtContext) {
         addSpace();
       } else {
         increaseIndentLevel();
         newLine();
       }
-      visit(ctx.stmt(0));
-      if (!(ctx.stmt(0) instanceof SysYParser.BlockStmtContext)) {
+      visit(ctx.ifStmt);
+      if (!(ctx.ifStmt instanceof SysYParser.BlockStmtContext)) {
         decreaseIndentLevel();
       }
 
       if (ctx.ELSE() != null) {
         visitTerminal(ctx.ELSE());
 
-        if (ctx.stmt(1) instanceof SysYParser.BlockStmtContext ||
-          ctx.stmt(1) instanceof SysYParser.IfElseStmtContext) {
+        if (ctx.elseStmt instanceof SysYParser.BlockStmtContext ||
+          ctx.elseStmt instanceof SysYParser.IfElseStmtContext) {
           addSpace();
         } else {
           increaseIndentLevel();
           newLine();
         }
-        visit(ctx.stmt(1));
-        if (!(ctx.stmt(1) instanceof SysYParser.BlockStmtContext) &&
-          !(ctx.stmt(1) instanceof SysYParser.IfElseStmtContext)) {
+        visit(ctx.elseStmt);
+        if (!(ctx.elseStmt instanceof SysYParser.BlockStmtContext) &&
+          !(ctx.elseStmt instanceof SysYParser.IfElseStmtContext)) {
           decreaseIndentLevel();
         }
       }
@@ -124,7 +124,7 @@ public class SysYCodeFormatter {
     public Void visitWhileStmt(SysYParser.WhileStmtContext ctx) {
       visitTerminal(ctx.WHILE());
       visitTerminal(ctx.L_PAREN());
-      visitCond(ctx.cond());
+      visit(ctx.cond());
       visitTerminal(ctx.R_PAREN());
       if (ctx.stmt() instanceof SysYParser.BlockStmtContext) {
         addSpace();
@@ -141,11 +141,11 @@ public class SysYCodeFormatter {
 
     @Override
     public Void visitPlusMinusExp(SysYParser.PlusMinusExpContext ctx) {
-      visit(ctx.exp(0));
+      visit(ctx.lhs);
       addSpace();
       visit(ctx.getChild(1));
       addSpace();
-      visit(ctx.exp(1));
+      visit(ctx.rhs);
       return null;
     }
 
