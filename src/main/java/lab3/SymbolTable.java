@@ -7,7 +7,6 @@ import lab3.type.*;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
-import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,7 +50,7 @@ public class SymbolTable {
       }
       currentScope.define(symbol.getText(), lhs);
 
-      Type rhs = visitConstInitVal(ctx.constInitVal()).get(0);
+      Type rhs = visit(ctx.constInitVal()).get(0);
       if ((lhs instanceof ArrayType && !Objects.equals(ArrayType.defaultInstance, rhs)) ||
           (lhs instanceof BasicType && !Objects.equals(lhs, rhs))) {
         reporter.report(SemanticErrorReporter.MISMATCHED_ASSIGN, symbol.getLine(), symbol.getText());
@@ -60,13 +59,14 @@ public class SymbolTable {
     }
 
     @Override
-    public List<Type> visitConstInitVal(SysYParser.ConstInitValContext ctx) {
-      if (ctx.constExp() != null) {
-        return visitConstExp(ctx.constExp());
-      } else {
-        ctx.constInitVal().forEach(this::visitConstInitVal);
-        return List.of(ArrayType.defaultInstance);
-      }
+    public List<Type> visitConstExpInitVal(SysYParser.ConstExpInitValContext ctx) {
+      return visitConstExp(ctx.constExp());
+    }
+
+    @Override
+    public List<Type> visitConstArrayInitVal(SysYParser.ConstArrayInitValContext ctx) {
+      ctx.constInitVal().forEach(this::visit);
+      return List.of(ArrayType.defaultInstance);
     }
 
     @Override
@@ -85,7 +85,7 @@ public class SymbolTable {
       currentScope.define(symbol.getText(), lhs);
 
       if (ctx.initVal() != null) {
-        Type rhs = visitInitVal(ctx.initVal()).get(0);
+        Type rhs = visit(ctx.initVal()).get(0);
         if ((lhs instanceof ArrayType && !Objects.equals(ArrayType.defaultInstance, rhs)) ||
             (lhs instanceof BasicType && !Objects.equals(lhs, rhs))) {
           reporter.report(SemanticErrorReporter.MISMATCHED_ASSIGN, symbol.getLine(), symbol.getText());
@@ -95,13 +95,14 @@ public class SymbolTable {
     }
 
     @Override
-    public List<Type> visitInitVal(SysYParser.InitValContext ctx) {
-      if (ctx.exp() != null) {
-        return visit(ctx.exp());
-      } else {
-        ctx.initVal().forEach(this::visitInitVal);
-        return List.of(ArrayType.defaultInstance);
-      }
+    public List<Type> visitExpInitVal(SysYParser.ExpInitValContext ctx) {
+      return visit(ctx.exp());
+    }
+
+    @Override
+    public List<Type> visitArrayInitVal(SysYParser.ArrayInitValContext ctx) {
+      ctx.initVal().forEach(this::visit);
+      return List.of(ArrayType.defaultInstance);
     }
 
     @Override
@@ -255,30 +256,49 @@ public class SymbolTable {
 
     @Override
     public List<Type> visitMulDivModExp(SysYParser.MulDivModExpContext ctx) {
-      return visitBinaryOp((TerminalNode) ctx.getChild(1), ctx.exp());
+      return visitBinaryOp(ctx.lhs, ctx.op, ctx.rhs);
     }
 
     @Override
     public List<Type> visitPlusMinusExp(SysYParser.PlusMinusExpContext ctx) {
-      return visitBinaryOp((TerminalNode) ctx.getChild(1), ctx.exp());
+      return visitBinaryOp(ctx.lhs, ctx.op, ctx.rhs);
     }
 
     @Override
-    public List<Type> visitCond(SysYParser.CondContext ctx) {
-      if (ctx.exp() != null) {
-        return visit(ctx.exp());
-      }
-      return visitBinaryOp((TerminalNode) ctx.getChild(1), ctx.cond());
+    public List<Type> visitExpCond(SysYParser.ExpCondContext ctx) {
+      return visit(ctx.exp());
     }
 
-    private List<Type> visitBinaryOp(TerminalNode child, List<? extends ParserRuleContext> exp) {
-      Token symbol = child.getSymbol();
-      for (ParserRuleContext expCtx : exp) {
-        Type type = visit(expCtx).get(0);
-        if (!Objects.equals(type, BasicType.INT)) {
-          reporter.report(SemanticErrorReporter.INVALID_OP, symbol.getLine(), symbol.getText());
-          return List.of(UnknownType.instance);
-        }
+    @Override
+    public List<Type> visitLessOrGreaterCond(SysYParser.LessOrGreaterCondContext ctx) {
+      return visitBinaryOp(ctx.lhs, ctx.op, ctx.rhs);
+    }
+
+    @Override
+    public List<Type> visitEqualCond(SysYParser.EqualCondContext ctx) {
+      return visitBinaryOp(ctx.lhs, ctx.op, ctx.rhs);
+    }
+
+    @Override
+    public List<Type> visitAndCond(SysYParser.AndCondContext ctx) {
+      return visitBinaryOp(ctx.lhs, ctx.AND().getSymbol(), ctx.rhs);
+    }
+
+    @Override
+    public List<Type> visitOrCond(SysYParser.OrCondContext ctx) {
+      return visitBinaryOp(ctx.lhs, ctx.OR().getSymbol(), ctx.rhs);
+    }
+
+    private List<Type> visitBinaryOp(ParserRuleContext lhs, Token op, ParserRuleContext rhs) {
+      Type type = visit(lhs).get(0);
+      if (!Objects.equals(type, BasicType.INT)) {
+        reporter.report(SemanticErrorReporter.INVALID_OP, op.getLine(), op.getText());
+        return List.of(UnknownType.instance);
+      }
+      type = visit(rhs).get(0);
+      if (!Objects.equals(type, BasicType.INT)) {
+        reporter.report(SemanticErrorReporter.INVALID_OP, op.getLine(), op.getText());
+        return List.of(UnknownType.instance);
       }
       return List.of(BasicType.INT);
     }
