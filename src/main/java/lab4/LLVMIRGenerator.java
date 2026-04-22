@@ -13,11 +13,23 @@ import java.io.File;
 public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   private static final Context context = new Context();
   private static final IRBuilder builder = context.newIRBuilder();
-  private final Module mod = context.newModule("module");
   private static final IntegerType i32 = context.getInt32Type();
   private static final VoidType voidType = context.getVoidType();
+  private static final ConstantInt zero = i32.getConstant(0, false);
 
+  private final Module mod = context.newModule("module");
   private final File outputFile;
+  private Function currentFunction = null;
+
+  private Scope currentScope = null;
+
+  private void enterScope() {
+    currentScope = new Scope(currentScope);
+  }
+
+  private void exitScope() {
+    currentScope = currentScope.getEnclosingScope();
+  }
 
   public LLVMIRGenerator(String outputPath) {
     outputFile = new File(outputPath);
@@ -25,9 +37,74 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
   @Override
   public Value visitProgram(SysYParser.ProgramContext ctx) {
+    enterScope();
     super.visitProgram(ctx);
+    exitScope();
     mod.dump(Option.of(outputFile));
     return null;
+  }
+
+  @Override
+  public Value visitConstDef(SysYParser.ConstDefContext ctx) {
+    if (!ctx.constExp().isEmpty()) {
+      throw new RuntimeException("should not have array");
+    }
+    String name = ctx.IDENT().getText();
+    Value value = visit(ctx.constInitVal());
+    if (currentScope.isGlobalScope()) {
+      if (!value.isConstant()) {
+        throw new RuntimeException("const init value must be constant expression");
+      }
+      GlobalVariable globalVar = mod.addGlobalVariable(name, i32, Option.empty()).unwrap();
+      globalVar.setInitializer((ConstantInt) value);
+      currentScope.define(name, globalVar);
+    } else {
+      AllocaInstruction alloca = builder.buildAlloca(i32, Option.empty());
+      Value ptr = alloca.getLValue();
+      builder.buildStore(ptr, value);
+      currentScope.define(name, ptr);
+    }
+    return null;
+  }
+
+  @Override
+  public Value visitConstArrayInitVal(SysYParser.ConstArrayInitValContext ctx) {
+    throw new RuntimeException("should not have array");
+  }
+
+  @Override
+  public Value visitVarDef(SysYParser.VarDefContext ctx) {
+    if (!ctx.constExp().isEmpty()) {
+      throw new RuntimeException("should not have array");
+    }
+    String name = ctx.IDENT().getText();
+    if (currentScope.isGlobalScope()) {
+      GlobalVariable globalVar = mod.addGlobalVariable(name, i32, Option.empty()).unwrap();
+      currentScope.define(name, globalVar);
+      if (ctx.initVal() != null) {
+        Value value = visit(ctx.initVal());
+        if (!value.isConstant()) {
+          throw new RuntimeException("const init value must be constant expression");
+        }
+        globalVar.setInitializer((ConstantInt) value);
+      } else {
+        globalVar.setInitializer(zero);
+      }
+    } else {
+      AllocaInstruction alloca = builder.buildAlloca(i32, Option.empty());
+      Value ptr = alloca.getLValue();
+      currentScope.define(name, ptr);
+      if (ctx.initVal() != null) {
+        Value value = visit(ctx.initVal());
+        builder.buildStore(ptr, value);
+      }
+    }
+    return null;
+  }
+
+  @Override
+  public Value visitArrayInitVal(SysYParser.ArrayInitValContext ctx) {
+    throw new RuntimeException("should not have array");
   }
 
   @Override
@@ -51,7 +128,11 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     BasicBlock entryBlock = context.newBasicBlock(main.getName() + "Entry");
     main.addBasicBlock(entryBlock);
     builder.positionAfter(entryBlock);
+    currentFunction = main;
+    enterScope();
     visit(ctx.block());
+    exitScope();
+    currentFunction = null;
     return null;
   }
 
@@ -68,6 +149,22 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   }
 
   @Override
+  public Value visitAssignmentStmt(SysYParser.AssignmentStmtContext ctx) {
+    Value lhs = visitLVal(ctx.lVal());
+    Value rhs = visit(ctx.exp());
+    builder.buildStore(lhs, rhs);
+    return null;
+  }
+
+  @Override
+  public Value visitBlockStmt(SysYParser.BlockStmtContext ctx) {
+    enterScope();
+    visitBlock(ctx.block());
+    exitScope();
+    return null;
+  }
+
+  @Override
   public Value visitReturnStmt(SysYParser.ReturnStmtContext ctx) {
     if (ctx.exp() == null) {
       throw new RuntimeException("missing return value");
@@ -78,23 +175,10 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   }
 
   @Override
-  public Value visitNumber(SysYParser.NumberContext ctx) {
-    Token number = ctx.start;
-    switch (number.getType()) {
-      case SysYLexer.DECIMAL_CONST:
-        return i32.getConstant(Integer.parseInt(number.getText(), 10), false);
-      case SysYLexer.OCTONARY_CONST:
-        return i32.getConstant(Integer.parseInt(number.getText(), 8), false);
-      case SysYLexer.HEX_CONST:
-        return i32.getConstant(Integer.parseInt(number.getText(), 16), false);
-      default:
-        throw new RuntimeException("invalid const number: " + number.getText());
-    }
-  }
-
-  @Override
   public Value visitLValExp(SysYParser.LValExpContext ctx) {
-    throw new RuntimeException("invalid expression");
+    Value ptr = visitLVal(ctx.lVal());
+    LoadInstruction load = builder.buildLoad(ptr, Option.empty());
+    return load.getLValue();
   }
 
   @Override
@@ -104,12 +188,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
   @Override
   public Value visitParensExp(SysYParser.ParensExpContext ctx) {
-    Value value = visit(ctx.exp());
-    if (value.isConstant()) {
-      return value;
-    } else {
-      throw new RuntimeException("invalid value");
-    }
+    return visit(ctx.exp());
   }
 
   @Override
@@ -128,7 +207,17 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
           throw new RuntimeException("invalid value");
       }
     } else {
-      throw new RuntimeException("invalid value");
+      switch (ctx.unaryOp().start.getType()) {
+        case SysYLexer.PLUS:
+          return value;
+        case SysYLexer.MINUS:
+          return builder.buildIntSub(zero, value, WrapSemantics.Unspecified, Option.empty());
+        case SysYLexer.NOT:
+          Value tmp = builder.buildIntCompare(IntPredicate.Equal, value, zero, Option.empty());
+          return builder.buildSignExt(tmp, i32, Option.empty());
+        default:
+          throw new RuntimeException("invalid value");
+      }
     }
   }
 
@@ -150,7 +239,16 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
           throw new RuntimeException("invalid value");
       }
     } else {
-      throw new RuntimeException("invalid value");
+      switch (ctx.op.getType()) {
+        case SysYLexer.MUL:
+          return builder.buildIntMul(lhs, rhs, WrapSemantics.Unspecified, Option.empty());
+        case SysYLexer.DIV:
+          return builder.buildSignedDiv(lhs, rhs, false, Option.empty());
+        case SysYLexer.MOD:
+          return builder.buildSignedRem(lhs, rhs, Option.empty());
+        default:
+          throw new RuntimeException("invalid value");
+      }
     }
   }
 
@@ -170,11 +268,41 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
           throw new RuntimeException("invalid value");
       }
     } else {
-      throw new RuntimeException("invalid value");
+      switch (ctx.op.getType()) {
+        case SysYLexer.PLUS:
+          return builder.buildIntAdd(lhs, rhs, WrapSemantics.Unspecified, Option.empty());
+        case SysYLexer.MINUS:
+          return builder.buildIntSub(lhs, rhs, WrapSemantics.Unspecified, Option.empty());
+        default:
+          throw new RuntimeException("invalid value");
+      }
     }
   }
 
   private long not(long value) {
     return value == 0 ? 1 : 0;
+  }
+
+  @Override
+  public Value visitLVal(SysYParser.LValContext ctx) {
+    if (!ctx.exp().isEmpty()) {
+      throw new RuntimeException("should not have array");
+    }
+    return currentScope.resolve(ctx.IDENT().getText());
+  }
+
+  @Override
+  public Value visitNumber(SysYParser.NumberContext ctx) {
+    Token number = ctx.start;
+    switch (number.getType()) {
+      case SysYLexer.DECIMAL_CONST:
+        return i32.getConstant(Integer.parseInt(number.getText(), 10), false);
+      case SysYLexer.OCTONARY_CONST:
+        return i32.getConstant(Integer.parseInt(number.getText(), 8), false);
+      case SysYLexer.HEX_CONST:
+        return i32.getConstant(Integer.parseInt(number.getText(), 16), false);
+      default:
+        throw new RuntimeException("invalid const number: " + number.getText());
+    }
   }
 }

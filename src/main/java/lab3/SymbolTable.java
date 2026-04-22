@@ -59,11 +59,6 @@ public class SymbolTable {
     }
 
     @Override
-    public List<Type> visitConstExpInitVal(SysYParser.ConstExpInitValContext ctx) {
-      return visitConstExp(ctx.constExp());
-    }
-
-    @Override
     public List<Type> visitConstArrayInitVal(SysYParser.ConstArrayInitValContext ctx) {
       ctx.constInitVal().forEach(this::visit);
       return List.of(ArrayType.defaultInstance);
@@ -92,11 +87,6 @@ public class SymbolTable {
         }
       }
       return null;
-    }
-
-    @Override
-    public List<Type> visitExpInitVal(SysYParser.ExpInitValContext ctx) {
-      return visit(ctx.exp());
     }
 
     @Override
