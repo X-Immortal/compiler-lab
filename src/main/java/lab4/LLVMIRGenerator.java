@@ -42,8 +42,8 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     if (ctx.funcFParams() != null) {
       throw new RuntimeException("invalid function: " + ctx.IDENT().getText());
     }
-    if (ctx.block().getChildCount() != 1 ||
-        !(ctx.block().getChild(0) instanceof SysYParser.ReturnStmtContext)) {
+    if (ctx.block().getChildCount() != 3 ||
+        !(ctx.block().getChild(1) instanceof SysYParser.ReturnStmtContext)) {
       throw new RuntimeException("invalid function: " + ctx.IDENT().getText());
     }
     Function main = mod.addFunction("main",
