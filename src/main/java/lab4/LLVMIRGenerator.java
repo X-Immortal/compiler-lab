@@ -45,9 +45,13 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     return null;
   }
 
-  @Override
-  public Value visitBType(SysYParser.BTypeContext ctx) {
-    return i32.getConstantUndef();
+  public Type getBType(SysYParser.BTypeContext ctx) {
+    switch (ctx.start.getType()) {
+      case SysYLexer.INT:
+        return i32;
+      default:
+        throw new RuntimeException("invalid type: " + ctx.start.getText());
+    }
   }
 
   @Override
@@ -119,16 +123,12 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
   @Override
   public Value visitFuncDef(SysYParser.FuncDefContext ctx) {
-    Type type = visitFuncType(ctx.funcType()).getType();
+    Type type = getFuncType(ctx.funcType());
     String name = ctx.IDENT().getText();
 
     Type[] paramsType = new Type[0];
     if (ctx.funcFParams() != null) {
-      Value params = visitFuncFParams(ctx.funcFParams());
-      if (!params.getType().isFunctionType()) {
-        throw new RuntimeException("invalid return type");
-      }
-      paramsType = ((FunctionType) params.getType()).getParameterTypes();
+      paramsType = getFuncFParamsType(ctx.funcFParams());
     }
 
     Function func = mod.addFunction(name,
@@ -143,14 +143,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     enterScope();
 
     if (ctx.funcFParams() != null) {
-      List<SysYParser.FuncFParamContext> params = ctx.funcFParams().funcFParam();
-      for (int i = 0; i < params.size(); ++i) {
-        Argument param = func.getParameter(i).unwrap();
-        AllocaInstruction alloca = builder.buildAlloca(param.getType(), Option.empty());
-        Value ptr = alloca.getLValue();
-        currentScope.define(params.get(i).IDENT().getText(), ptr);
-        builder.buildStore(ptr, param);
-      }
+      visitFuncFParams(ctx.funcFParams());
     }
 
     visit(ctx.block());
@@ -159,13 +152,12 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     return null;
   }
 
-  @Override
-  public Value visitFuncType(SysYParser.FuncTypeContext ctx) {
+  public Type getFuncType(SysYParser.FuncTypeContext ctx) {
     switch (ctx.getStart().getType()) {
       case SysYLexer.INT:
-        return i32.getConstantUndef();
+        return i32;
       case SysYLexer.VOID:
-        return voidType.getConstantUndef();
+        return voidType;
       default:
         throw new RuntimeException("invalid function return type: " + ctx.getText());
     }
@@ -173,19 +165,30 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
   @Override
   public Value visitFuncFParams(SysYParser.FuncFParamsContext ctx) {
-    Type[] params = new Type[ctx.funcFParam().size()];
-    for (int i = 0; i < ctx.funcFParam().size(); ++i) {
-      params[i] = visitFuncFParam(ctx.funcFParam(i)).getType();
+    List<SysYParser.FuncFParamContext> params = ctx.funcFParam();
+    for (int i = 0; i < params.size(); ++i) {
+      Argument param = currentFunction.getParameter(i).unwrap();
+      AllocaInstruction alloca = builder.buildAlloca(param.getType(), Option.empty());
+      Value ptr = alloca.getLValue();
+      currentScope.define(params.get(i).IDENT().getText(), ptr);
+      builder.buildStore(ptr, param);
     }
-    return context.getFunctionType(voidType, params, false).getConstantUndef();
+    return null;
   }
 
-  @Override
-  public Value visitFuncFParam(SysYParser.FuncFParamContext ctx) {
+  public Type[] getFuncFParamsType(SysYParser.FuncFParamsContext ctx) {
+    Type[] params = new Type[ctx.funcFParam().size()];
+    for (int i = 0; i < ctx.funcFParam().size(); ++i) {
+      params[i] = getFuncFParamType(ctx.funcFParam(i));
+    }
+    return params;
+  }
+
+  public Type getFuncFParamType(SysYParser.FuncFParamContext ctx) {
     if (!ctx.L_BRACKT().isEmpty()) {
       throw new RuntimeException("should not have array");
     }
-    return visitBType(ctx.bType());
+    return getBType(ctx.bType());
   }
 
   @Override
@@ -246,11 +249,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     Function func = (Function) currentScope.resolve(ctx.IDENT().getText());
     Value[] args = new Value[0];
     if (ctx.funcRParams() != null) {
-      List<SysYParser.ParamContext> params = ctx.funcRParams().param();
-      args = new Value[params.size()];
-      for (int i = 0; i < params.size(); ++i) {
-        args[i] = visit(params.get(i));
-      }
+      args = getFuncRParamsValue(ctx.funcRParams());
     }
     return builder.buildCall(func, args, Option.empty());
   }
@@ -373,5 +372,14 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
       default:
         throw new RuntimeException("invalid const number: " + number.getText());
     }
+  }
+
+  public Value[] getFuncRParamsValue(SysYParser.FuncRParamsContext ctx) {
+    List<SysYParser.ParamContext> params = ctx.param();
+    Value[] args = new Value[params.size()];
+    for (int i = 0; i < params.size(); ++i) {
+      args[i] = visit(params.get(i));
+    }
+    return args;
   }
 }
