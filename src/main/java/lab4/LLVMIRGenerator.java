@@ -142,13 +142,15 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     currentFunction = func;
     enterScope();
 
-    List<SysYParser.FuncFParamContext> params = ctx.funcFParams().funcFParam();
-    for (int i = 0; i < params.size(); ++i) {
-      Argument param = func.getParameter(i).unwrap();
-      AllocaInstruction alloca = builder.buildAlloca(param.getType(), Option.empty());
-      Value ptr = alloca.getLValue();
-      currentScope.define(params.get(i).IDENT().getText(), ptr);
-      builder.buildStore(ptr, param);
+    if (ctx.funcFParams() != null) {
+      List<SysYParser.FuncFParamContext> params = ctx.funcFParams().funcFParam();
+      for (int i = 0; i < params.size(); ++i) {
+        Argument param = func.getParameter(i).unwrap();
+        AllocaInstruction alloca = builder.buildAlloca(param.getType(), Option.empty());
+        Value ptr = alloca.getLValue();
+        currentScope.define(params.get(i).IDENT().getText(), ptr);
+        builder.buildStore(ptr, param);
+      }
     }
 
     visit(ctx.block());
