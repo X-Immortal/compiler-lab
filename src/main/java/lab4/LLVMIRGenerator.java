@@ -296,7 +296,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
       case SysYLexer.OCTONARY_CONST:
         return i32.getConstant(Integer.parseInt(number.getText(), 8), false);
       case SysYLexer.HEX_CONST:
-        return i32.getConstant(Integer.parseInt(number.getText(), 16), false);
+        return i32.getConstant(Integer.parseInt(number.getText().substring(2), 16), false);
       default:
         throw new RuntimeException("invalid const number: " + number.getText());
     }
