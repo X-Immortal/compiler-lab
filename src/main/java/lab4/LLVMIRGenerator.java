@@ -11,11 +11,11 @@ import org.llvm4j.optional.Option;
 import java.io.File;
 
 public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
-  private static final Context context = new Context();
-  private static final IRBuilder builder = context.newIRBuilder();
-  private static final Module mod = context.newModule("module");
-  private static final IntegerType i32 = context.getInt32Type();
-  private static final VoidType voidType = context.getVoidType();
+  private final Context context = new Context();
+  private final IRBuilder builder = context.newIRBuilder();
+  private final Module mod = context.newModule("module");
+  private final IntegerType i32 = context.getInt32Type();
+  private final VoidType voidType = context.getVoidType();
 
   private final File outputFile;
 
