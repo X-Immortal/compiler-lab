@@ -52,7 +52,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     main.addBasicBlock(entryBlock);
     builder.positionAfter(entryBlock);
     visit(ctx.block());
-    return super.visitFuncDef(ctx);
+    return null;
   }
 
   @Override
