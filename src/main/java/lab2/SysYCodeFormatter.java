@@ -90,22 +90,41 @@ public class SysYCodeFormatter {
         decreaseIndentLevel();
       }
 
-      if (ctx.ELSE() != null) {
-        visitTerminal(ctx.ELSE());
+      visitTerminal(ctx.ELSE());
 
-        if (ctx.elseStmt instanceof SysYParser.BlockStmtContext ||
-          ctx.elseStmt instanceof SysYParser.IfElseStmtContext) {
-          addSpace();
-        } else {
-          increaseIndentLevel();
-          newLine();
-        }
-        visit(ctx.elseStmt);
-        if (!(ctx.elseStmt instanceof SysYParser.BlockStmtContext) &&
-          !(ctx.elseStmt instanceof SysYParser.IfElseStmtContext)) {
-          decreaseIndentLevel();
-        }
+      if (ctx.elseStmt instanceof SysYParser.BlockStmtContext ||
+        ctx.elseStmt instanceof SysYParser.IfElseStmtContext) {
+        addSpace();
+      } else {
+        increaseIndentLevel();
+        newLine();
       }
+      visit(ctx.elseStmt);
+      if (!(ctx.elseStmt instanceof SysYParser.BlockStmtContext) &&
+        !(ctx.elseStmt instanceof SysYParser.IfElseStmtContext)) {
+        decreaseIndentLevel();
+      }
+      return null;
+    }
+
+    @Override
+    public Void visitIfStmt(SysYParser.IfStmtContext ctx) {
+      visitTerminal(ctx.IF());
+      visitTerminal(ctx.L_PAREN());
+      visit(ctx.cond());
+      visitTerminal(ctx.R_PAREN());
+
+      if (ctx.stmt() instanceof SysYParser.BlockStmtContext) {
+        addSpace();
+      } else {
+        increaseIndentLevel();
+        newLine();
+      }
+      visit(ctx.stmt());
+      if (!(ctx.stmt() instanceof SysYParser.BlockStmtContext)) {
+        decreaseIndentLevel();
+      }
+
       return null;
     }
 

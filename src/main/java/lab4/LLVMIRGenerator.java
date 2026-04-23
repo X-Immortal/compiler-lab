@@ -15,6 +15,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   private static final Context context = new Context();
   private static final IRBuilder builder = context.newIRBuilder();
   private static final IntegerType i32 = context.getInt32Type();
+  private static final IntegerType i1 = context.getInt1Type();
   private static final VoidType voidType = context.getVoidType();
   private static final ConstantInt zero = i32.getConstantNull();
 
@@ -23,6 +24,10 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
   private Function currentFunction = null;
   private Scope currentScope = null;
+  private BasicBlock labelTrue = null;
+  private BasicBlock labelFalse = null;
+  private BasicBlock labelNext = null;
+  private boolean genBranch = false;
 
   private void enterScope() {
     currentScope = new Scope(currentScope);
@@ -68,6 +73,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
       }
       GlobalVariable globalVar = mod.addGlobalVariable(name, i32, Option.empty()).unwrap();
       globalVar.setInitializer((ConstantInt) value);
+      globalVar.setImmutable(true);
       currentScope.define(name, globalVar);
     } else {
       AllocaInstruction alloca = builder.buildAlloca(i32, Option.empty());
@@ -209,7 +215,11 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
   @Override
   public Value visitIfElseStmt(SysYParser.IfElseStmtContext ctx) {
-    throw new RuntimeException("not implemented");
+    genBranch = true;
+    labelTrue = context.newBasicBlock("if.true");
+    labelFalse = context.newBasicBlock("if.false");
+    visit(ctx.cond());
+    return null;
   }
 
   @Override
@@ -349,6 +359,120 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
   private long not(long value) {
     return value == 0 ? 1 : 0;
+  }
+
+  @Override
+  public Value visitExpCond(SysYParser.ExpCondContext ctx) {
+    if (genBranch) {
+      Value value = visit(ctx.exp());
+      Value cond = builder.buildIntCompare(IntPredicate.Equal, value, zero, Option.empty());
+      builder.buildConditionalBranch(cond, labelTrue, labelFalse);
+      return null;
+    } else {
+      return visit(ctx.exp());
+    }
+  }
+
+  @Override
+  public Value visitLessOrGreaterCond(SysYParser.LessOrGreaterCondContext ctx) {
+    boolean gen = genBranch;
+    genBranch = false;
+    Value lhs = visit(ctx.lhs);
+    Value rhs = visit(ctx.rhs);
+    genBranch = gen;
+
+    Value cond;
+    switch (ctx.op.getType()) {
+      case SysYLexer.LT:
+        cond = builder.buildIntCompare(IntPredicate.SignedLessThan, lhs, rhs, Option.empty());
+        break;
+      case SysYLexer.GT:
+        cond = builder.buildIntCompare(IntPredicate.SignedGreaterThan, lhs, rhs, Option.empty());
+        break;
+      case SysYLexer.LE:
+        cond = builder.buildIntCompare(IntPredicate.SignedLessEqual, lhs, rhs, Option.empty());
+        break;
+      case SysYLexer.GE:
+        cond = builder.buildIntCompare(IntPredicate.SignedGreaterEqual, lhs, rhs, Option.empty());
+        break;
+      default:
+        throw new RuntimeException("invalid condition");
+    }
+
+    if (genBranch) {
+      builder.buildConditionalBranch(cond, labelTrue, labelFalse);
+      return null;
+    } else {
+      return builder.buildSignExt(cond, i32, Option.empty());
+    }
+  }
+
+  @Override
+  public Value visitEqualCond(SysYParser.EqualCondContext ctx) {
+    boolean gen = genBranch;
+    genBranch = false;
+    Value lhs = visit(ctx.lhs);
+    Value rhs = visit(ctx.rhs);
+    genBranch = gen;
+
+    Value cond;
+    switch (ctx.op.getType()) {
+      case SysYLexer.EQ:
+        cond = builder.buildIntCompare(IntPredicate.Equal, lhs, rhs, Option.empty());
+        break;
+      case SysYLexer.NEQ:
+        cond = builder.buildIntCompare(IntPredicate.NotEqual, lhs, rhs, Option.empty());
+        break;
+      default:
+        throw new RuntimeException("invalid condition");
+    }
+
+    if (genBranch) {
+      builder.buildConditionalBranch(cond, labelTrue, labelFalse);
+      return null;
+    } else {
+      return builder.buildSignExt(cond, i32, Option.empty());
+    }
+  }
+
+  @Override
+  public Value visitAndCond(SysYParser.AndCondContext ctx) {
+    if (!genBranch) {
+      throw new RuntimeException("should generate branch here");
+    }
+
+    BasicBlock lhsTrue = context.newBasicBlock("clhs.true");
+    currentFunction.addBasicBlock(lhsTrue);
+
+    BasicBlock parentTrue = labelTrue;
+    labelTrue = lhsTrue;
+    visit(ctx.lhs);
+    labelTrue = parentTrue;
+
+    builder.positionAfter(lhsTrue);
+    visit(ctx.rhs);
+
+    return null;
+  }
+
+  @Override
+  public Value visitOrCond(SysYParser.OrCondContext ctx) {
+    if (!genBranch) {
+      throw new RuntimeException("should generate branch here");
+    }
+
+    BasicBlock lhsFalse = context.newBasicBlock("clhs.false");
+    currentFunction.addBasicBlock(lhsFalse);
+
+    BasicBlock parentFalse = labelFalse;
+    labelFalse = lhsFalse;
+    visit(ctx.lhs);
+    labelFalse = parentFalse;
+
+    builder.positionAfter(lhsFalse);
+    visit(ctx.rhs);
+
+    return null;
   }
 
   @Override

@@ -45,7 +45,8 @@ block : L_BRACE (decl | stmt)* R_BRACE ;
 stmt : exp? SEMICOLON                                                   # ExpStmt
      | lVal ASSIGN exp SEMICOLON                                        # AssignmentStmt
      | block                                                            # BlockStmt
-     | IF L_PAREN cond R_PAREN ifStmt = stmt (ELSE elseStmt = stmt)?    # IfElseStmt
+     | IF L_PAREN cond R_PAREN ifStmt = stmt ELSE elseStmt = stmt       # IfElseStmt
+     | IF L_PAREN cond R_PAREN stmt                                     # IfStmt
      | WHILE L_PAREN cond R_PAREN stmt                                  # WhileStmt
      | BREAK SEMICOLON                                                  # BreakStmt
      | CONTINUE SEMICOLON                                               # ContinueStmt
