@@ -10,18 +10,21 @@ import org.llvm4j.llvm4j.Module;
 import org.llvm4j.optional.Option;
 
 import java.io.File;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 
 public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   private static final Context context = new Context();
   private static final IRBuilder builder = context.newIRBuilder();
   private static final IntegerType i32 = context.getInt32Type();
-  private static final IntegerType i1 = context.getInt1Type();
   private static final VoidType voidType = context.getVoidType();
   private static final ConstantInt zero = i32.getConstantNull();
 
   private final Module mod = context.newModule("module");
   private final File outputFile;
+  private final Deque<BasicBlock> breakLabels = new ArrayDeque<>();
+  private final Deque<BasicBlock> continueLabels = new ArrayDeque<>();
 
   private Function currentFunction = null;
   private Scope currentScope = null;
@@ -339,7 +342,11 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     blockEnded = false;
     BasicBlock next = labelNext;
     labelNext = begin;
+    continueLabels.push(begin);
+    breakLabels.push(labelFalse);
     visit(ctx.stmt());
+    continueLabels.pop();
+    breakLabels.pop();
     if (!blockEnded) {
       builder.buildBranch(labelNext);
     }
@@ -353,12 +360,22 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
   @Override
   public Value visitBreakStmt(SysYParser.BreakStmtContext ctx) {
-    throw new RuntimeException("not implemented");
+    if (breakLabels.isEmpty()) {
+      throw new RuntimeException("invalid break statement");
+    }
+    builder.buildBranch(breakLabels.peek());
+    blockEnded = true;
+    return null;
   }
 
   @Override
   public Value visitContinueStmt(SysYParser.ContinueStmtContext ctx) {
-    throw new RuntimeException("not implemented");
+    if (continueLabels.isEmpty()) {
+      throw new RuntimeException("invalid continue statement");
+    }
+    builder.buildBranch(continueLabels.peek());
+    blockEnded = true;
+    return null;
   }
 
   @Override
