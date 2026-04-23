@@ -335,12 +335,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     if (ctx.funcRParams() != null) {
       args = getFuncRParamsValue(ctx.funcRParams());
     }
-    Type ret = ((FunctionType) func.getValueType()).getReturnType();
-    if (ret.isVoidType()) {
-      return builder.buildCall(func, args, Option.empty());
-    } else {
-      return builder.buildCall(func, args, Option.of("call" + func.getName()));
-    }
+    return builder.buildCall(func, args, Option.of("call" + func.getName()));
   }
 
   @Override
