@@ -457,7 +457,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   public Value visitExpCond(SysYParser.ExpCondContext ctx) {
     if (genBranch) {
       Value value = visit(ctx.exp());
-      Value cond = builder.buildIntCompare(IntPredicate.Equal, value, zero, Option.of("cond"));
+      Value cond = builder.buildIntCompare(IntPredicate.NotEqual, value, zero, Option.of("cond"));
       builder.buildConditionalBranch(cond, labelTrue, labelFalse);
       return null;
     } else {
