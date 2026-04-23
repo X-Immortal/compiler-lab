@@ -206,8 +206,12 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
       String name = params.get(i).IDENT().getText();
       Argument param = currentFunction.getParameter(i).unwrap();
       AllocaInstruction alloca = builder.buildAlloca(param.getType(), Option.of(name));
-      Value ptr = alloca.getLValue();
-      currentScope.define(name, ptr);
+      currentScope.define(name, alloca.getLValue());
+    }
+    for (int i = 0; i < params.size(); ++i) {
+      String name = params.get(i).IDENT().getText();
+      Argument param = currentFunction.getParameter(i).unwrap();
+      Value ptr = currentScope.resolve(name);
       builder.buildStore(ptr, param);
     }
     return null;
