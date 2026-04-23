@@ -222,8 +222,8 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
           child instanceof SysYParser.WhileStmtContext) {
         BasicBlock next = labelNext;
         labelNext = context.newBasicBlock("next");
-        currentFunction.addBasicBlock(labelNext);
         visit(child);
+        currentFunction.addBasicBlock(labelNext);
         builder.positionAfter(labelNext);
         labelNext = next;
       } else {
@@ -257,14 +257,14 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     genBranch = true;
     labelTrue = context.newBasicBlock("if.true");
     labelFalse = context.newBasicBlock("if.false");
-    currentFunction.addBasicBlock(labelTrue);
-    currentFunction.addBasicBlock(labelFalse);
     visit(ctx.cond());
 
+    currentFunction.addBasicBlock(labelTrue);
     builder.positionAfter(labelTrue);
     visit(ctx.ifStmt);
     builder.buildBranch(labelNext);
 
+    currentFunction.addBasicBlock(labelFalse);
     builder.positionAfter(labelFalse);
     visit(ctx.elseStmt);
     builder.buildBranch(labelNext);
@@ -283,9 +283,9 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     genBranch = true;
     labelTrue = context.newBasicBlock("if.true");
     labelFalse = labelNext;
-    currentFunction.addBasicBlock(labelTrue);
     visit(ctx.cond());
 
+    currentFunction.addBasicBlock(labelTrue);
     builder.positionAfter(labelTrue);
     visit(ctx.stmt());
     builder.buildBranch(labelNext);
@@ -516,13 +516,13 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     }
 
     BasicBlock lhsTrue = context.newBasicBlock("clhs.true");
-    currentFunction.addBasicBlock(lhsTrue);
 
     BasicBlock parentTrue = labelTrue;
     labelTrue = lhsTrue;
     visit(ctx.lhs);
     labelTrue = parentTrue;
 
+    currentFunction.addBasicBlock(lhsTrue);
     builder.positionAfter(lhsTrue);
     visit(ctx.rhs);
 
@@ -536,13 +536,13 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     }
 
     BasicBlock lhsFalse = context.newBasicBlock("clhs.false");
-    currentFunction.addBasicBlock(lhsFalse);
 
     BasicBlock parentFalse = labelFalse;
     labelFalse = lhsFalse;
     visit(ctx.lhs);
     labelFalse = parentFalse;
 
+    currentFunction.addBasicBlock(lhsFalse);
     builder.positionAfter(lhsFalse);
     visit(ctx.rhs);
 
