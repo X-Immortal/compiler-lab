@@ -150,7 +150,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
     retBlock = context.newBasicBlock("ret");
 
-    BasicBlock entryBlock = context.newBasicBlock(func.getName() + "Entry");
+    BasicBlock entryBlock = context.newBasicBlock("entry");
     func.addBasicBlock(entryBlock);
     builder.positionAfter(entryBlock);
     blockEnded = false;
@@ -158,7 +158,6 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     if (!type.isVoidType()) {
       AllocaInstruction alloca = builder.buildAlloca(type, Option.of("retval"));
       retVal = alloca.getLValue();
-      builder.buildStore(retVal, zero);
     }
 
     currentFunction = func;
