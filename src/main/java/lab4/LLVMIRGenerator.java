@@ -310,7 +310,35 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
   @Override
   public Value visitWhileStmt(SysYParser.WhileStmtContext ctx) {
-    throw new RuntimeException("not implemented");
+    BasicBlock begin = context.newBasicBlock("begin");
+    builder.buildBranch(begin);
+    currentFunction.addBasicBlock(begin);
+    builder.positionAfter(begin);
+    blockEnded = false;
+
+    boolean gen = genBranch;
+    BasicBlock parentTrue = labelTrue;
+    BasicBlock parentFalse = labelFalse;
+    genBranch = true;
+    labelTrue = context.newBasicBlock("while.true");
+    labelFalse = labelNext;
+    visit(ctx.cond());
+
+    currentFunction.addBasicBlock(labelTrue);
+    builder.positionAfter(labelTrue);
+    blockEnded = false;
+    BasicBlock next = labelNext;
+    labelNext = begin;
+    visit(ctx.stmt());
+    if (!blockEnded) {
+      builder.buildBranch(labelNext);
+    }
+
+    genBranch = gen;
+    labelTrue = parentTrue;
+    labelFalse = parentFalse;
+    labelNext = next;
+    return null;
   }
 
   @Override
