@@ -29,6 +29,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   private BasicBlock labelFalse = null;
   private BasicBlock labelNext = null;
   private boolean genBranch = false;
+  private BasicBlock retBlock = null;
 
   private void enterScope() {
     currentScope = new Scope(currentScope);
@@ -142,6 +143,13 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
         context.getFunctionType(type, paramsType, false));
     currentScope.define(name, func);
 
+    if (type.isVoidType()) {
+      retBlock = context.newBasicBlock("ret");
+      func.addBasicBlock(retBlock);
+      builder.positionAfter(retBlock);
+      builder.buildReturn(Option.empty());
+    }
+
     BasicBlock entryBlock = context.newBasicBlock(func.getName() + "Entry");
     func.addBasicBlock(entryBlock);
     builder.positionAfter(entryBlock);
@@ -154,8 +162,14 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     }
 
     visit(ctx.block());
+
+    if (type.isVoidType()) {
+      builder.buildBranch(retBlock);
+    }
+
     exitScope();
     currentFunction = null;
+    retBlock = null;
     return null;
   }
 
@@ -300,7 +314,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   @Override
   public Value visitReturnStmt(SysYParser.ReturnStmtContext ctx) {
     if (ctx.exp() == null) {
-      builder.buildReturn(Option.empty());
+      builder.buildBranch(retBlock);
     } else {
       builder.buildReturn(Option.of(visit(ctx.exp())));
     }
