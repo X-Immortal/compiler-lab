@@ -79,7 +79,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
       globalVar.setImmutable(true);
       currentScope.define(name, globalVar);
     } else {
-      AllocaInstruction alloca = builder.buildAlloca(i32, Option.empty());
+      AllocaInstruction alloca = builder.buildAlloca(i32, Option.of(name));
       Value ptr = alloca.getLValue();
       builder.buildStore(ptr, value);
       currentScope.define(name, ptr);
@@ -113,7 +113,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
         globalVar.setInitializer(zero);
       }
     } else {
-      AllocaInstruction alloca = builder.buildAlloca(i32, Option.empty());
+      AllocaInstruction alloca = builder.buildAlloca(i32, Option.of(name));
       Value ptr = alloca.getLValue();
       currentScope.define(name, ptr);
 
@@ -192,7 +192,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     for (int i = 0; i < params.size(); ++i) {
       String name = params.get(i).IDENT().getText();
       Argument param = currentFunction.getParameter(i).unwrap();
-      AllocaInstruction alloca = builder.buildAlloca(param.getType(), Option.empty());
+      AllocaInstruction alloca = builder.buildAlloca(param.getType(), Option.of(name));
       Value ptr = alloca.getLValue();
       currentScope.define(name, ptr);
       builder.buildStore(ptr, param);
@@ -337,7 +337,12 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   @Override
   public Value visitLValExp(SysYParser.LValExpContext ctx) {
     Value ptr = visitLVal(ctx.lVal());
-    LoadInstruction load = builder.buildLoad(ptr, Option.empty());
+    LoadInstruction load;
+    if (ptr instanceof GlobalVariable) {
+      load = builder.buildLoad(ptr, Option.empty());
+    } else {
+      load = builder.buildLoad(ptr, Option.of(ctx.lVal().IDENT().getText()));
+    }
     return load.getLValue();
   }
 
@@ -376,10 +381,10 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
         case SysYLexer.PLUS:
           return value;
         case SysYLexer.MINUS:
-          return builder.buildIntSub(zero, value, WrapSemantics.Unspecified, Option.empty());
+          return builder.buildIntSub(zero, value, WrapSemantics.Unspecified, Option.of("sub"));
         case SysYLexer.NOT:
-          Value tmp = builder.buildIntCompare(IntPredicate.Equal, value, zero, Option.empty());
-          return builder.buildSignExt(tmp, i32, Option.empty());
+          Value tmp = builder.buildIntCompare(IntPredicate.Equal, value, zero, Option.of("not"));
+          return builder.buildSignExt(tmp, i32, Option.of("sext"));
         default:
           throw new RuntimeException("invalid value");
       }
@@ -406,11 +411,11 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     } else {
       switch (ctx.op.getType()) {
         case SysYLexer.MUL:
-          return builder.buildIntMul(lhs, rhs, WrapSemantics.Unspecified, Option.empty());
+          return builder.buildIntMul(lhs, rhs, WrapSemantics.Unspecified, Option.of("mul"));
         case SysYLexer.DIV:
-          return builder.buildSignedDiv(lhs, rhs, false, Option.empty());
+          return builder.buildSignedDiv(lhs, rhs, false, Option.of("div"));
         case SysYLexer.MOD:
-          return builder.buildSignedRem(lhs, rhs, Option.empty());
+          return builder.buildSignedRem(lhs, rhs, Option.of("mod"));
         default:
           throw new RuntimeException("invalid value");
       }
@@ -435,9 +440,9 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     } else {
       switch (ctx.op.getType()) {
         case SysYLexer.PLUS:
-          return builder.buildIntAdd(lhs, rhs, WrapSemantics.Unspecified, Option.empty());
+          return builder.buildIntAdd(lhs, rhs, WrapSemantics.Unspecified, Option.of("add"));
         case SysYLexer.MINUS:
-          return builder.buildIntSub(lhs, rhs, WrapSemantics.Unspecified, Option.empty());
+          return builder.buildIntSub(lhs, rhs, WrapSemantics.Unspecified, Option.of("sub"));
         default:
           throw new RuntimeException("invalid value");
       }
@@ -452,7 +457,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   public Value visitExpCond(SysYParser.ExpCondContext ctx) {
     if (genBranch) {
       Value value = visit(ctx.exp());
-      Value cond = builder.buildIntCompare(IntPredicate.Equal, value, zero, Option.empty());
+      Value cond = builder.buildIntCompare(IntPredicate.Equal, value, zero, Option.of("cond"));
       builder.buildConditionalBranch(cond, labelTrue, labelFalse);
       return null;
     } else {
@@ -471,16 +476,16 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     Value cond;
     switch (ctx.op.getType()) {
       case SysYLexer.LT:
-        cond = builder.buildIntCompare(IntPredicate.SignedLessThan, lhs, rhs, Option.empty());
+        cond = builder.buildIntCompare(IntPredicate.SignedLessThan, lhs, rhs, Option.of("cond"));
         break;
       case SysYLexer.GT:
-        cond = builder.buildIntCompare(IntPredicate.SignedGreaterThan, lhs, rhs, Option.empty());
+        cond = builder.buildIntCompare(IntPredicate.SignedGreaterThan, lhs, rhs, Option.of("cond"));
         break;
       case SysYLexer.LE:
-        cond = builder.buildIntCompare(IntPredicate.SignedLessEqual, lhs, rhs, Option.empty());
+        cond = builder.buildIntCompare(IntPredicate.SignedLessEqual, lhs, rhs, Option.of("cond"));
         break;
       case SysYLexer.GE:
-        cond = builder.buildIntCompare(IntPredicate.SignedGreaterEqual, lhs, rhs, Option.empty());
+        cond = builder.buildIntCompare(IntPredicate.SignedGreaterEqual, lhs, rhs, Option.of("cond"));
         break;
       default:
         throw new RuntimeException("invalid condition");
@@ -490,7 +495,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
       builder.buildConditionalBranch(cond, labelTrue, labelFalse);
       return null;
     } else {
-      return builder.buildSignExt(cond, i32, Option.empty());
+      return builder.buildSignExt(cond, i32, Option.of("sext"));
     }
   }
 
@@ -505,10 +510,10 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     Value cond;
     switch (ctx.op.getType()) {
       case SysYLexer.EQ:
-        cond = builder.buildIntCompare(IntPredicate.Equal, lhs, rhs, Option.empty());
+        cond = builder.buildIntCompare(IntPredicate.Equal, lhs, rhs, Option.of("cond"));
         break;
       case SysYLexer.NEQ:
-        cond = builder.buildIntCompare(IntPredicate.NotEqual, lhs, rhs, Option.empty());
+        cond = builder.buildIntCompare(IntPredicate.NotEqual, lhs, rhs, Option.of("cond"));
         break;
       default:
         throw new RuntimeException("invalid condition");
@@ -518,7 +523,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
       builder.buildConditionalBranch(cond, labelTrue, labelFalse);
       return null;
     } else {
-      return builder.buildSignExt(cond, i32, Option.empty());
+      return builder.buildSignExt(cond, i32, Option.of("sext"));
     }
   }
 
