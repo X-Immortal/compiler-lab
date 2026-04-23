@@ -30,6 +30,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   private BasicBlock labelNext = null;
   private boolean genBranch = false;
   private BasicBlock retBlock = null;
+  private boolean blockEnded = false;
 
   private void enterScope() {
     currentScope = new Scope(currentScope);
@@ -152,6 +153,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     BasicBlock entryBlock = context.newBasicBlock(func.getName() + "Entry");
     func.addBasicBlock(entryBlock);
     builder.positionAfter(entryBlock);
+    blockEnded = false;
 
     currentFunction = func;
     enterScope();
@@ -225,6 +227,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
         visit(child);
         currentFunction.addBasicBlock(labelNext);
         builder.positionAfter(labelNext);
+        blockEnded = false;
         labelNext = next;
       } else {
         visit(child);
@@ -261,13 +264,19 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
     currentFunction.addBasicBlock(labelTrue);
     builder.positionAfter(labelTrue);
+    blockEnded = false;
     visit(ctx.ifStmt);
-    builder.buildBranch(labelNext);
+    if (!blockEnded) {
+      builder.buildBranch(labelNext);
+    }
 
     currentFunction.addBasicBlock(labelFalse);
     builder.positionAfter(labelFalse);
+    blockEnded = false;
     visit(ctx.elseStmt);
-    builder.buildBranch(labelNext);
+    if (!blockEnded) {
+      builder.buildBranch(labelNext);
+    }
 
     genBranch = gen;
     labelTrue = parentTrue;
@@ -287,8 +296,11 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
     currentFunction.addBasicBlock(labelTrue);
     builder.positionAfter(labelTrue);
+    blockEnded = false;
     visit(ctx.stmt());
-    builder.buildBranch(labelNext);
+    if (!blockEnded) {
+      builder.buildBranch(labelNext);
+    }
 
     genBranch = gen;
     labelTrue = parentTrue;
@@ -315,6 +327,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   public Value visitReturnStmt(SysYParser.ReturnStmtContext ctx) {
     if (ctx.exp() == null) {
       builder.buildBranch(retBlock);
+      blockEnded = true;
     } else {
       builder.buildReturn(Option.of(visit(ctx.exp())));
     }
@@ -524,6 +537,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
     currentFunction.addBasicBlock(lhsTrue);
     builder.positionAfter(lhsTrue);
+    blockEnded = false;
     visit(ctx.rhs);
 
     return null;
@@ -544,6 +558,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
     currentFunction.addBasicBlock(lhsFalse);
     builder.positionAfter(lhsFalse);
+    blockEnded = false;
     visit(ctx.rhs);
 
     return null;
