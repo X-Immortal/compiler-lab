@@ -4,6 +4,7 @@ import SysY.SysYLexer;
 import SysY.SysYParser;
 import SysY.SysYParserBaseVisitor;
 import org.antlr.v4.runtime.Token;
+import org.antlr.v4.runtime.tree.ParseTree;
 import org.llvm4j.llvm4j.*;
 import org.llvm4j.llvm4j.Module;
 import org.llvm4j.optional.Option;
@@ -198,6 +199,26 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   }
 
   @Override
+  public Value visitBlock(SysYParser.BlockContext ctx) {
+    for (int i = 1; i < ctx.children.size() - 1; i++) {
+      ParseTree child = ctx.getChild(i);
+      if (child instanceof SysYParser.IfStmtContext ||
+          child instanceof SysYParser.IfElseStmtContext ||
+          child instanceof SysYParser.WhileStmtContext) {
+        BasicBlock next = labelNext;
+        labelNext = context.newBasicBlock("next");
+        currentFunction.addBasicBlock(labelNext);
+        visit(child);
+        builder.positionAfter(labelNext);
+        labelNext = next;
+      } else {
+        visit(child);
+      }
+    }
+    return null;
+  }
+
+  @Override
   public Value visitAssignmentStmt(SysYParser.AssignmentStmtContext ctx) {
     Value lhs = visitLVal(ctx.lVal());
     Value rhs = visit(ctx.exp());
@@ -215,10 +236,48 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
   @Override
   public Value visitIfElseStmt(SysYParser.IfElseStmtContext ctx) {
+    boolean gen = genBranch;
+    BasicBlock parentTrue = labelTrue;
+    BasicBlock parentFalse = labelFalse;
     genBranch = true;
     labelTrue = context.newBasicBlock("if.true");
     labelFalse = context.newBasicBlock("if.false");
+    currentFunction.addBasicBlock(labelTrue);
+    currentFunction.addBasicBlock(labelFalse);
     visit(ctx.cond());
+
+    builder.positionAfter(labelTrue);
+    visit(ctx.ifStmt);
+    builder.buildBranch(labelNext);
+
+    builder.positionAfter(labelFalse);
+    visit(ctx.elseStmt);
+    builder.buildBranch(labelNext);
+
+    genBranch = gen;
+    labelTrue = parentTrue;
+    labelFalse = parentFalse;
+    return null;
+  }
+
+  @Override
+  public Value visitIfStmt(SysYParser.IfStmtContext ctx) {
+    boolean gen = genBranch;
+    BasicBlock parentTrue = labelTrue;
+    BasicBlock parentFalse = labelFalse;
+    genBranch = true;
+    labelTrue = context.newBasicBlock("if.true");
+    labelFalse = labelNext;
+    currentFunction.addBasicBlock(labelTrue);
+    visit(ctx.cond());
+
+    builder.positionAfter(labelTrue);
+    visit(ctx.stmt());
+    builder.buildBranch(labelNext);
+
+    genBranch = gen;
+    labelTrue = parentTrue;
+    labelFalse = parentFalse;
     return null;
   }
 
