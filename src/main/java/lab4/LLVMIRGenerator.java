@@ -281,6 +281,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     visit(ctx.ifStmt);
     if (!blockEnded) {
       builder.buildBranch(labelNext);
+      blockEnded = true;
     }
 
     currentFunction.addBasicBlock(labelFalse);
@@ -289,6 +290,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     visit(ctx.elseStmt);
     if (!blockEnded) {
       builder.buildBranch(labelNext);
+      blockEnded = true;
     }
 
     genBranch = gen;
@@ -313,6 +315,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     visit(ctx.stmt());
     if (!blockEnded) {
       builder.buildBranch(labelNext);
+      blockEnded = true;
     }
 
     genBranch = gen;
@@ -349,6 +352,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     breakLabels.pop();
     if (!blockEnded) {
       builder.buildBranch(labelNext);
+      blockEnded = true;
     }
 
     genBranch = gen;
