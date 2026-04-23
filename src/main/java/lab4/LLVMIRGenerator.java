@@ -145,7 +145,6 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
     if (type.isVoidType()) {
       retBlock = context.newBasicBlock("ret");
-      func.addBasicBlock(retBlock);
       builder.positionAfter(retBlock);
       builder.buildReturn(Option.empty());
     }
@@ -165,6 +164,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
     if (type.isVoidType()) {
       builder.buildBranch(retBlock);
+      func.addBasicBlock(retBlock);
     }
 
     exitScope();
