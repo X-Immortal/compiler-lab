@@ -327,10 +327,10 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   public Value visitReturnStmt(SysYParser.ReturnStmtContext ctx) {
     if (ctx.exp() == null) {
       builder.buildBranch(retBlock);
-      blockEnded = true;
     } else {
       builder.buildReturn(Option.of(visit(ctx.exp())));
     }
+    blockEnded = true;
     return null;
   }
 
