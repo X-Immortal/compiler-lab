@@ -175,7 +175,8 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     if (type.isVoidType()) {
       builder.buildReturn(Option.empty());
     } else {
-      builder.buildReturn(Option.of(retVal));
+      LoadInstruction load = builder.buildLoad(retVal, Option.of("retval"));
+      builder.buildReturn(Option.of(load.getLValue()));
     }
 
     exitScope();
