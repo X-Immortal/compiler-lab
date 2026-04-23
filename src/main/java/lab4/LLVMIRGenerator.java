@@ -30,6 +30,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   private BasicBlock labelNext = null;
   private boolean genBranch = false;
   private BasicBlock retBlock = null;
+  private Value retVal = null;
   private boolean blockEnded = false;
 
   private void enterScope() {
@@ -144,16 +145,17 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
         context.getFunctionType(type, paramsType, false));
     currentScope.define(name, func);
 
-    if (type.isVoidType()) {
-      retBlock = context.newBasicBlock("ret");
-      builder.positionAfter(retBlock);
-      builder.buildReturn(Option.empty());
-    }
+    retBlock = context.newBasicBlock("ret");
 
     BasicBlock entryBlock = context.newBasicBlock(func.getName() + "Entry");
     func.addBasicBlock(entryBlock);
     builder.positionAfter(entryBlock);
     blockEnded = false;
+
+    if (!type.isVoidType()) {
+      AllocaInstruction alloca = builder.buildAlloca(type, Option.of("retval"));
+      retVal = alloca.getLValue();
+    }
 
     currentFunction = func;
     enterScope();
@@ -164,9 +166,16 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
     visit(ctx.block());
 
-    if (type.isVoidType()) {
+    if (!blockEnded) {
       builder.buildBranch(retBlock);
-      func.addBasicBlock(retBlock);
+    }
+
+    func.addBasicBlock(retBlock);
+    builder.positionAfter(retBlock);
+    if (type.isVoidType()) {
+      builder.buildReturn(Option.empty());
+    } else {
+      builder.buildReturn(Option.of(retVal));
     }
 
     exitScope();
@@ -353,11 +362,10 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
   @Override
   public Value visitReturnStmt(SysYParser.ReturnStmtContext ctx) {
-    if (ctx.exp() == null) {
-      builder.buildBranch(retBlock);
-    } else {
-      builder.buildReturn(Option.of(visit(ctx.exp())));
+    if (ctx.exp() != null) {
+      builder.buildStore(retVal, visit(ctx.exp()));
     }
+    builder.buildBranch(retBlock);
     blockEnded = true;
     return null;
   }
