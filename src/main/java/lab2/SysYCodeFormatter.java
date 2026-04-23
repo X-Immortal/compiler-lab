@@ -93,7 +93,8 @@ public class SysYCodeFormatter {
       visitTerminal(ctx.ELSE());
 
       if (ctx.elseStmt instanceof SysYParser.BlockStmtContext ||
-        ctx.elseStmt instanceof SysYParser.IfElseStmtContext) {
+        ctx.elseStmt instanceof SysYParser.IfElseStmtContext ||
+        ctx.elseStmt instanceof SysYParser.IfStmtContext) {
         addSpace();
       } else {
         increaseIndentLevel();
@@ -101,7 +102,8 @@ public class SysYCodeFormatter {
       }
       visit(ctx.elseStmt);
       if (!(ctx.elseStmt instanceof SysYParser.BlockStmtContext) &&
-        !(ctx.elseStmt instanceof SysYParser.IfElseStmtContext)) {
+        !(ctx.elseStmt instanceof SysYParser.IfElseStmtContext) &&
+        !(ctx.elseStmt instanceof SysYParser.IfStmtContext)) {
         decreaseIndentLevel();
       }
       return null;
