@@ -158,6 +158,7 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     if (!type.isVoidType()) {
       AllocaInstruction alloca = builder.buildAlloca(type, Option.of("retval"));
       retVal = alloca.getLValue();
+      builder.buildStore(retVal, zero);
     }
 
     currentFunction = func;
