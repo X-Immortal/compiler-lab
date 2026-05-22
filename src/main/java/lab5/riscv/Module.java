@@ -30,9 +30,9 @@ public class Module {
   public String getCode() {
     StringJoiner codeBuf = new StringJoiner(System.lineSeparator());
     if (hasGlobalVar()) {
-      codeBuf.merge(dataSeg);
+      codeBuf.add(dataSeg.toString());
     }
-    codeBuf.merge(textSeg);
+    codeBuf.add(textSeg.toString());
     return codeBuf.toString();
   }
 
