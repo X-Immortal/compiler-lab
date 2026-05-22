@@ -1,10 +1,10 @@
-import lab4.LLVMIRHelper;
+import lab5.RISCVHelper;
 
 import java.io.IOException;
 
 public class Main {
 
   public static void main(String[] args) throws IOException {
-    LLVMIRHelper.handle(args);
+    RISCVHelper.handle(args);
   }
 }

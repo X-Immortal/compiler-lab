@@ -22,7 +22,6 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   private static final ConstantInt zero = i32.getConstantNull();
 
   private final Module mod = context.newModule("module");
-  private final File outputFile;
   private final Deque<BasicBlock> breakLabels = new ArrayDeque<>();
   private final Deque<BasicBlock> continueLabels = new ArrayDeque<>();
 
@@ -44,17 +43,20 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     currentScope = currentScope.getEnclosingScope();
   }
 
-  public LLVMIRGenerator(String outputPath) {
-    outputFile = new File(outputPath);
-  }
-
   @Override
   public Value visitProgram(SysYParser.ProgramContext ctx) {
     enterScope();
     super.visitProgram(ctx);
     exitScope();
-    mod.dump(Option.of(outputFile));
     return null;
+  }
+
+  public void dump(String outputFile) {
+    mod.dump(Option.of(new File(outputFile)));
+  }
+
+  public Module getMod() {
+    return mod;
   }
 
   public Type getBType(SysYParser.BTypeContext ctx) {
