@@ -21,6 +21,6 @@ public class RISCVHelper {
     llvmGen.visit(parser.program());
     RISCVGenerator riscvGen = new RISCVGenerator(llvmGen.getMod());
     riscvGen.translate();
-
+    riscvGen.dump(args[1]);
   }
 }
