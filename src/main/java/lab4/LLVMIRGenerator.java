@@ -162,7 +162,11 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     visit(ctx.block());
 
     if (!blockEnded) {
-      builder.buildReturn(Option.empty());
+      if (type.isVoidType()) {
+        builder.buildReturn(Option.empty());
+      } else {
+        builder.getInsertionBlock().unwrap().delete();
+      }
     }
 
     exitScope();
