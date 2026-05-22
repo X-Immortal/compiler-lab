@@ -8,10 +8,12 @@ import java.nio.file.Path;
 import java.util.StringJoiner;
 
 public class Module {
-  private final StringJoiner dataSeg = new StringJoiner(System.lineSeparator(), ".data", "");
-  private final StringJoiner textSeg = new StringJoiner(System.lineSeparator(), ".text", "");
+  private final StringJoiner dataSeg = new StringJoiner(System.lineSeparator());
+  private final StringJoiner textSeg = new StringJoiner(System.lineSeparator());
 
   public Module() {
+    dataSeg.add(".data");
+    textSeg.add(".text");
     textSeg.add(".globl main");
   }
 
