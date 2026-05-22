@@ -40,7 +40,10 @@ public class Module {
 
   public void dump(String outputPath) {
     try {
-      Path path = Files.createFile(Path.of(outputPath));
+      Path path = Path.of(outputPath);
+      if (!Files.exists(path)) {
+        Files.createFile(path);
+      }
       Files.writeString(path, getCode());
     } catch (IOException e) {
       throw new RuntimeException(e);
