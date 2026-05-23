@@ -1,16 +1,16 @@
 package lab5.riscv.code;
 
 import lab5.riscv.RISCVBuilder;
-import lab5.riscv.register.Register;
+import lab5.riscv.memory.RegInfo;
 
 public class Function extends CodeBlock {
   private final int space;
   protected final RISCVBuilder builder = new RISCVBuilder();
 
   public Function(String name, int space) {
-    buffer.add(name + ":");
-    buildPrologue(space);
     this.space = space;
+    buffer.add(name + ":");
+    buildPrologue();
   }
 
   public void addBasicBlock(BasicBlock block) {
@@ -22,13 +22,13 @@ public class Function extends CodeBlock {
     buffer.add("ret");
   }
 
-  protected void buildPrologue(int space) {
+  protected void buildPrologue() {
     builder.positionAfter(this);
-    builder.buildAddi(Register.SP, Register.SP, -space);
+    builder.buildAddi(RegInfo.SP, RegInfo.SP, -space);
   }
 
   protected void buildEpilogue() {
     builder.positionAfter(this);
-    builder.buildAddi(Register.SP, Register.SP, -space);
+    builder.buildAddi(RegInfo.SP, RegInfo.SP, space);
   }
 }

@@ -1,6 +1,6 @@
-package lab5.riscv.register;
+package lab5.riscv.memory;
 
-public enum Register {
+public enum RegInfo {
   ZERO, RA  , SP  , GP  ,
   TP  , T0  , T1  , T2  ,
   S0  , S1  , A0  , A1  ,
@@ -13,7 +13,7 @@ public enum Register {
   private final String name;
   private final String number;
 
-  Register() {
+  RegInfo() {
     this.name = this.name().toLowerCase();
     this.number = "x" + this.ordinal();
   }

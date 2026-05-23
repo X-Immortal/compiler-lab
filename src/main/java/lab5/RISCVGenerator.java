@@ -4,6 +4,8 @@ import lab5.riscv.Module;
 import lab5.riscv.RISCVBuilder;
 import lab5.riscv.code.BasicBlock;
 import lab5.riscv.code.MainFunction;
+import lab5.riscv.memory.NoneAllocator;
+import lab5.riscv.memory.RegAllocator;
 import org.bytedeco.llvm.LLVM.LLVMBasicBlockRef;
 import org.bytedeco.llvm.LLVM.LLVMModuleRef;
 import org.bytedeco.llvm.LLVM.LLVMValueRef;
@@ -17,11 +19,16 @@ public class RISCVGenerator {
   private final LLVMModuleRef llvmMod;
   private final Module mod = new Module();
   private final RISCVBuilder builder = new RISCVBuilder();
-  private final InstTranslator translator = new InstTranslator(builder);
+  private final RegAllocator allocator = new NoneAllocator();
+  private final InstTranslator translator = new InstTranslator(builder, allocator);
   private final Map<Integer, Consumer<LLVMValueRef>> instMap = new HashMap<>();
 
   {
     instMap.put(LLVM.LLVMRet, translator::handleRet);
+    instMap.put(LLVM.LLVMAlloca, translator::handleAlloca);
+    instMap.put(LLVM.LLVMStore, translator::handleStore);
+    instMap.put(LLVM.LLVMLoad, translator::handleLoad);
+    instMap.put(LLVM.LLVMAdd, translator::handleAdd);
   }
 
   public RISCVGenerator(org.llvm4j.llvm4j.Module mod) {
@@ -30,7 +37,8 @@ public class RISCVGenerator {
 
   public void translate() {
     defineGlobalVar();
-    visitMainFunction();
+    prepare();
+    visitMainFunction(mod);
   }
 
   public void dump(String outputPath) {
@@ -48,7 +56,11 @@ public class RISCVGenerator {
     }
   }
 
-  private void visitMainFunction() {
+  private void prepare() {
+    visitMainFunction(new Module());
+  }
+
+  private void visitMainFunction(Module mod) {
     LLVMValueRef mainPtr = LLVM.LLVMGetFirstFunction(llvmMod);
     int space = 0;
     MainFunction main = new MainFunction(space);
@@ -77,5 +89,6 @@ public class RISCVGenerator {
   private void visitInstruction(LLVMValueRef instPtr) {
     int opcode = LLVM.LLVMGetInstructionOpcode(instPtr);
     instMap.get(opcode).accept(instPtr);
+    allocator.resetTempReg();
   }
 }

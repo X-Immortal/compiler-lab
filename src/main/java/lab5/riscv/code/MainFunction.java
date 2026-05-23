@@ -1,6 +1,6 @@
 package lab5.riscv.code;
 
-import lab5.riscv.register.Register;
+import lab5.riscv.memory.RegInfo;
 
 public class MainFunction extends Function {
 
@@ -12,7 +12,7 @@ public class MainFunction extends Function {
   public void ret() {
     buildEpilogue();
     builder.positionAfter(this);
-    builder.buildLi(Register.A7, 93);
+    builder.buildLi(RegInfo.A7, 93);
     builder.buildEcall();
   }
 }
