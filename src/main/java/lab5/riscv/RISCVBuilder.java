@@ -42,6 +42,10 @@ public class RISCVBuilder {
     block.addInstruction(String.format("la %s, %s", rd.getName(), symbol));
   }
 
+  public void buildMv(RegInfo rd, RegInfo rs) {
+    block.addInstruction(String.format("mv %s, %s", rd.getName(), rs.getName()));
+  }
+
   public void buildEcall() {
     block.addInstruction("ecall");
   }

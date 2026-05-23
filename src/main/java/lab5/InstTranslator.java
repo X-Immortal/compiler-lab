@@ -23,7 +23,8 @@ public class InstTranslator {
       int imm = (int) LLVM.LLVMConstIntGetSExtValue(retVal);
       builder.buildLi(RegInfo.A0, imm);
     } else {
-      throw new RuntimeException("not implemented");
+      Space retSpace = allocator.allocate(retVal);
+      builder.buildMv(RegInfo.A0, retSpace.get(builder, allocator));
     }
   }
 
