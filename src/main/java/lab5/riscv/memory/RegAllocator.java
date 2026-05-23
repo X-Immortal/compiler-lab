@@ -37,8 +37,9 @@ public abstract class RegAllocator {
   }
 
   public int getStackSize() {
-    if (stackSize < stackMap.size()) {
-      stackSize = align16(stackMap.size());
+    int size = stackMap.size() * 4;
+    if (stackSize < size) {
+      stackSize = align16(size);
     }
     return stackSize;
   }
