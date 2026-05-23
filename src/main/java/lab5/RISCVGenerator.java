@@ -62,7 +62,7 @@ public class RISCVGenerator {
 
   private void visitMainFunction(Module mod) {
     LLVMValueRef mainPtr = LLVM.LLVMGetFirstFunction(llvmMod);
-    int space = 0;
+    int space = allocator.getStackSize();
     MainFunction main = new MainFunction(space);
     for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(mainPtr);
          bb != null;
