@@ -8,7 +8,9 @@ public class NoneAllocator extends RegAllocator {
     if (defined(var)) {
       return symTable.get(var);
     } else {
-      return symTable.put(var, allocateStackSlot(var));
+      StackSlot slot = allocateStackSlot(var);
+      symTable.put(var, slot);
+      return slot;
     }
   }
 }

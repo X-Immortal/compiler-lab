@@ -26,7 +26,9 @@ public abstract class RegAllocator {
   }
 
   protected StackSlot allocateStackSlot(LLVMValueRef var) {
-    return stackMap.put(var, StackSlot.newSlot());
+    StackSlot slot = StackSlot.newSlot();
+    stackMap.put(var, slot);
+    return slot;
   }
 
   protected boolean defined(LLVMValueRef var) {
