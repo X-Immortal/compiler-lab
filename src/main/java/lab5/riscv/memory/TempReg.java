@@ -2,15 +2,16 @@ package lab5.riscv.memory;
 
 import lab5.riscv.RISCVBuilder;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.LinkedList;
+import java.util.Queue;
 
 public class TempReg extends Space {
-  private static final Map<RegInfo, TempReg> instances = new HashMap<>();
+  private static final Queue<TempReg> instances = new LinkedList<>();
 
   static {
-    instances.put(RegInfo.T0, new TempReg(RegInfo.T0));
-    instances.put(RegInfo.T1, new TempReg(RegInfo.T1));
+    instances.offer(new TempReg(RegInfo.T0));
+    instances.offer(new TempReg(RegInfo.T1));
+    instances.offer(new TempReg(RegInfo.T2));
   }
 
   private final RegInfo reg;
@@ -19,8 +20,8 @@ public class TempReg extends Space {
     this.reg = reg;
   }
 
-  public static TempReg getInstance(RegInfo reg) {
-    return instances.get(reg);
+  public static Queue<TempReg> getInstances() {
+    return new LinkedList<>(instances);
   }
 
   @Override

@@ -8,18 +8,13 @@ import java.util.Map;
 import java.util.Queue;
 
 public abstract class RegAllocator {
-  private static final Queue<TempReg> defaultTempRegs = new LinkedList<>();
+  private static final Queue<TempReg> defaultTempRegs = TempReg.getInstances();
 
   protected final Map<LLVMValueRef, StackSlot> stackMap = new HashMap<>();
   protected final Map<LLVMValueRef, Space> symTable = new HashMap<>();
   protected Queue<TempReg> tempRegs = new LinkedList<>(defaultTempRegs);
 
   private int stackSize = -1;
-
-  static {
-    defaultTempRegs.offer(TempReg.getInstance(RegInfo.T0));
-    defaultTempRegs.offer(TempReg.getInstance(RegInfo.T1));
-  }
 
   protected boolean inStack(LLVMValueRef var) {
     return stackMap.containsKey(var);
