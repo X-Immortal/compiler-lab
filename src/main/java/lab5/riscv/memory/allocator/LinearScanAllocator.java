@@ -65,14 +65,13 @@ public class LinearScanAllocator extends RegAllocator {
       if (getEndpoint(v) >= getStartpoint(var)) {
         return;
       }
-      spill(v);
       itr.remove();
       releaseVarReg(v);
     }
   }
 
   private void releaseVarReg(LLVMValueRef var) {
-    VarReg reg = (VarReg) symTable.get(var);
+    VarReg reg = spill(var);
     freeVarRegs.offer(reg);
     symTable.remove(var);
   }
