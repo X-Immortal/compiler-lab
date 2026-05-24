@@ -1,5 +1,6 @@
 package lab5.riscv.memory.allocator;
 
+import lab5.riscv.RISCVBuilder;
 import lab5.riscv.memory.Space;
 import lab5.riscv.memory.StackSlot;
 import lab5.riscv.memory.VarReg;
@@ -16,6 +17,12 @@ public class LinearScanAllocator extends RegAllocator {
           getEndpoint(v1) - getEndpoint(v2)
   );
   private Queue<VarReg> freeVarRegs = VarReg.getInstances();
+
+  private final RISCVBuilder builder;
+
+  public LinearScanAllocator(RISCVBuilder builder) {
+    this.builder = builder;
+  }
 
   private static int lineCounter = 0;
 
@@ -69,7 +76,9 @@ public class LinearScanAllocator extends RegAllocator {
   private Space spillAtInterval(LLVMValueRef var) {
     LLVMValueRef spill = activeVars.last();
     if (getEndpoint(spill) > getEndpoint(var)) {
-      VarReg reg = (VarReg) symTable.put(spill, getStackSlot(spill));
+      StackSlot slot = getStackSlot(spill);
+      VarReg reg = (VarReg) symTable.put(spill, slot);
+      slot.set(builder, this, reg);
       symTable.put(var, reg);
       activeVars.remove(spill);
       activeVars.add(var);
