@@ -36,22 +36,48 @@ public class InstTranslator {
   public void handleStore(LLVMValueRef inst) {
     LLVMValueRef val = LLVM.LLVMGetOperand(inst, 0);
     LLVMValueRef var = LLVM.LLVMGetOperand(inst, 1);
-    Space varSpace = allocator.allocate(var);
-    if (LLVM.LLVMIsAConstantInt(val) != null) {
-      int imm = (int) LLVM.LLVMConstIntGetSExtValue(val);
-      varSpace.set(builder, allocator, imm);
+    if (LLVM.LLVMIsAGlobalVariable(var) != null) {
+      String varName = LLVM.LLVMGetValueName(var).getString();
+      RegInfo varReg = allocator.allocateTempReg().get();
+      builder.buildLa(varReg, varName);
+
+      RegInfo valReg;
+      if (LLVM.LLVMIsAConstantInt(val) != null) {
+        int imm = (int) LLVM.LLVMConstIntGetSExtValue(val);
+        TempReg valSpace = allocator.allocateTempReg();
+        valSpace.set(builder, allocator, imm);
+        valReg = valSpace.get();
+      } else {
+        valReg = allocator.allocate(val).get(builder, allocator);
+      }
+
+      builder.buildSw(valReg, 0, varReg);
     } else {
-      Space valSpace = allocator.allocate(val);
-      varSpace.set(builder, allocator, valSpace);
+      Space varSpace = allocator.allocate(var);
+      if (LLVM.LLVMIsAConstantInt(val) != null) {
+        int imm = (int) LLVM.LLVMConstIntGetSExtValue(val);
+        varSpace.set(builder, allocator, imm);
+      } else {
+        Space valSpace = allocator.allocate(val);
+        varSpace.set(builder, allocator, valSpace);
+      }
     }
   }
 
   public void handleLoad(LLVMValueRef inst) {
     LLVMValueRef val = LLVM.LLVMGetOperand(inst, 0);
     LLVMValueRef var = LLVM.LLVMGetOperand(inst, 1);
-    Space varSpace = allocator.allocate(var);
-    Space valSpace = allocator.allocate(val);
-    valSpace.set(builder, allocator, varSpace);
+    if (LLVM.LLVMIsAGlobalVariable(var) != null) {
+      String varName = LLVM.LLVMGetValueName(var).getString();
+      Space valSpace = allocator.allocate(val);
+      RegInfo valReg = valSpace.get(builder, allocator);
+      builder.buildLa(valReg, varName);
+      builder.buildLw(valReg, 0, valReg);
+    } else {
+      Space varSpace = allocator.allocate(var);
+      Space valSpace = allocator.allocate(val);
+      valSpace.set(builder, allocator, varSpace);
+    }
   }
 
   public void handleAdd(LLVMValueRef inst) {
