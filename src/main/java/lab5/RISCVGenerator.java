@@ -21,7 +21,6 @@ public class RISCVGenerator {
   private final RISCVBuilder builder = new RISCVBuilder();
   private final RegAllocator allocator = new NoneAllocator();
   private final InstTranslator translator = new InstTranslator(builder, allocator);
-  private final AllocatorTrigger trigger = new AllocatorTrigger(allocator);
   private final Map<Integer, Consumer<LLVMValueRef>> instMap = new HashMap<>();
 
   {
@@ -42,7 +41,7 @@ public class RISCVGenerator {
 
   public void translate() {
     defineGlobalVar();
-    defineLocalVar();
+    prepare();
     visitMainFunction();
   }
 
@@ -62,7 +61,7 @@ public class RISCVGenerator {
     }
   }
 
-  private void defineLocalVar() {
+  private void prepare() {
     LLVMValueRef mainPtr = LLVM.LLVMGetFirstFunction(llvmMod);
     for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(mainPtr);
          bb != null;
@@ -70,9 +69,22 @@ public class RISCVGenerator {
       for (LLVMValueRef inst = LLVM.LLVMGetFirstInstruction(bb);
            inst != null;
            inst = LLVM.LLVMGetNextInstruction(inst)) {
-        trigger.accept(inst);
+        allocator.record(inst);
       }
     }
+
+    for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(mainPtr);
+         bb != null;
+         bb = LLVM.LLVMGetNextBasicBlock(bb)) {
+      for (LLVMValueRef inst = LLVM.LLVMGetFirstInstruction(bb);
+           inst != null;
+           inst = LLVM.LLVMGetNextInstruction(inst)) {
+        if (LLVM.LLVMGetTypeKind(LLVM.LLVMTypeOf(inst)) != LLVM.LLVMVoidTypeKind) {
+          allocator.allocate(inst);
+        }
+      }
+    }
+
     allocator.reset();
   }
 

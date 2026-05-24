@@ -50,6 +50,8 @@ public abstract class RegAllocator {
 
   public abstract Space allocate(LLVMValueRef var);
 
+  public abstract void record(LLVMValueRef inst);
+
   private static int align16(int num) {
     return (num + 0xF) & ~0xF;
   }

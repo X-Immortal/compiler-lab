@@ -1,0 +1,100 @@
+package lab5.riscv.memory.allocator;
+
+import lab5.riscv.memory.Space;
+import lab5.riscv.memory.StackSlot;
+import lab5.riscv.memory.VarReg;
+import org.antlr.v4.runtime.misc.Pair;
+import org.bytedeco.llvm.LLVM.LLVMValueRef;
+import org.bytedeco.llvm.global.LLVM;
+
+import java.util.*;
+
+public class LinearScanAllocator extends RegAllocator {
+  private final Map<LLVMValueRef, Pair<Integer, Integer>> liveIntervals = new HashMap<>();
+  private final TreeSet<LLVMValueRef> activeVars = new TreeSet<>(
+      (v1, v2) ->
+          getEndpoint(v1) - getEndpoint(v2)
+  );
+  private final Queue<VarReg> freeVarRegs = VarReg.getInstances();
+
+  private static int lineCounter = 0;
+
+  @Override
+  public Space allocate(LLVMValueRef var) {
+    if (defined(var)) {
+      return symTable.get(var);
+    } else {
+      expireOldIntervals(var);
+      if (freeVarRegs.isEmpty()) {
+        return spillAtInterval(var);
+      } else {
+        VarReg varReg = allocateVarReg();
+        symTable.put(var, varReg);
+        activeVars.add(var);
+        return varReg;
+      }
+    }
+  }
+
+  private VarReg allocateVarReg() {
+    return freeVarRegs.poll();
+  }
+
+  private int getStartpoint(LLVMValueRef var) {
+    return liveIntervals.get(var).a;
+  }
+
+  private int getEndpoint(LLVMValueRef var) {
+    return liveIntervals.get(var).b;
+  }
+
+  private void expireOldIntervals(LLVMValueRef var) {
+    for (LLVMValueRef v : activeVars) {
+      if (getEndpoint(v) >= getStartpoint(var)) {
+        return;
+      }
+      activeVars.remove(v);
+      releaseVarReg(v);
+    }
+  }
+
+  private void releaseVarReg(LLVMValueRef var) {
+    VarReg reg = (VarReg) symTable.get(var);
+    freeVarRegs.offer(reg);
+    symTable.remove(var);
+  }
+
+  private Space spillAtInterval(LLVMValueRef var) {
+    LLVMValueRef spill = activeVars.last();
+    if (getEndpoint(spill) > getEndpoint(var)) {
+      VarReg reg = (VarReg) symTable.put(spill, getStackSlot(spill));
+      symTable.put(var, reg);
+      activeVars.remove(spill);
+      activeVars.add(var);
+      return reg;
+    } else {
+      StackSlot slot = getStackSlot(var);
+      symTable.put(var, slot);
+      return slot;
+    }
+  }
+
+  private static int nextLineNo() {
+    return ++lineCounter;
+  }
+
+  @Override
+  public void record(LLVMValueRef inst) {
+    int lineNo = nextLineNo();
+    int opNum = LLVM.LLVMGetNumOperands(inst);
+    for (int i = 0; i < opNum; i++) {
+      LLVMValueRef op = LLVM.LLVMGetOperand(inst, i);
+      int startpoint = liveIntervals.get(op).a;
+      liveIntervals.put(op, new Pair<>(startpoint, lineNo));
+    }
+
+    if (LLVM.LLVMGetTypeKind(LLVM.LLVMTypeOf(inst)) != LLVM.LLVMVoidTypeKind) {
+      liveIntervals.put(inst, new Pair<>(lineNo, lineNo));
+    }
+  }
+}
