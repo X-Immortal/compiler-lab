@@ -89,8 +89,10 @@ public class LinearScanAllocator extends RegAllocator {
     int opNum = LLVM.LLVMGetNumOperands(inst);
     for (int i = 0; i < opNum; i++) {
       LLVMValueRef op = LLVM.LLVMGetOperand(inst, i);
-      int startpoint = liveIntervals.get(op).a;
-      liveIntervals.put(op, new Pair<>(startpoint, lineNo));
+      if (liveIntervals.containsKey(op)) {
+        int startpoint = liveIntervals.get(op).a;
+        liveIntervals.put(op, new Pair<>(startpoint, lineNo));
+      }
     }
 
     if (LLVM.LLVMGetTypeKind(LLVM.LLVMTypeOf(inst)) != LLVM.LLVMVoidTypeKind) {
