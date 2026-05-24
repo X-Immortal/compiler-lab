@@ -44,6 +44,7 @@ public class RISCVGenerator {
 
   public void translate() {
     defineGlobalVar();
+    prepare();
     visitMainFunction();
   }
 
@@ -60,6 +61,16 @@ public class RISCVGenerator {
       int initVal = (int) LLVM.LLVMConstIntGetSExtValue(valPtr);
       mod.addGlobalVar(name, initVal);
       allocator.defineGlobalVar(val);
+    }
+  }
+
+  private void prepare() {
+    LLVMValueRef mainPtr = LLVM.LLVMGetFirstFunction(llvmMod);
+    for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(mainPtr);
+         bb != null;
+         bb = LLVM.LLVMGetNextBasicBlock(bb)) {
+      allocator.clear();
+      prepare(bb);
     }
   }
 
