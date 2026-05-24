@@ -27,6 +27,10 @@ public class LinearScanAllocator extends RegAllocator {
   public Space allocate(LLVMValueRef var) {
     if (defined(var)) {
       return symTable.get(var);
+    } else if (!liveIntervals.containsKey(var)) {
+      StackSlot slot = getStackSlot(var);
+      symTable.put(var, slot);
+      return slot;
     } else {
       expireOldIntervals(var);
       if (freeVarRegs.isEmpty()) {
@@ -75,14 +79,11 @@ public class LinearScanAllocator extends RegAllocator {
   private Space spillAtInterval(LLVMValueRef var) {
     activeVars.sort((v1, v2) ->
         getEndpoint(v1) - getEndpoint(v2));
-    LLVMValueRef spill = activeVars.get(activeVars.size() - 1);
-    if (getEndpoint(spill) > getEndpoint(var)) {
-      StackSlot slot = getStackSlot(spill);
-      VarReg reg = (VarReg) symTable.get(spill);
-      slot.set(builder, this, reg);
-      symTable.put(spill, slot);
+    LLVMValueRef lastV = activeVars.get(activeVars.size() - 1);
+    if (getEndpoint(lastV) > getEndpoint(var)) {
+      VarReg reg = spill(lastV);
       symTable.put(var, reg);
-      activeVars.remove(spill);
+      activeVars.remove(lastV);
       activeVars.add(var);
       return reg;
     } else {
@@ -122,7 +123,19 @@ public class LinearScanAllocator extends RegAllocator {
 
   @Override
   public void clear() {
-    reset();
+    for (LLVMValueRef v : activeVars) {
+      spill(v);
+    }
+    activeVars.clear();
+    freeVarRegs = VarReg.getInstances();
     liveIntervals.clear();
+  }
+
+  private VarReg spill(LLVMValueRef var) {
+    StackSlot slot = getStackSlot(var);
+    VarReg reg = (VarReg) symTable.get(var);
+    slot.set(builder, this, reg);
+    symTable.put(var, slot);
+    return reg;
   }
 }

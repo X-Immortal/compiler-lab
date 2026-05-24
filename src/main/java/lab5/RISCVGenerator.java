@@ -89,7 +89,6 @@ public class RISCVGenerator {
     for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(mainPtr);
          bb != null;
          bb = LLVM.LLVMGetNextBasicBlock(bb)) {
-      allocator.clear();
       prepare(bb);
       BasicBlock block = visitBasicBlock(bb);
       main.addBasicBlock(block);

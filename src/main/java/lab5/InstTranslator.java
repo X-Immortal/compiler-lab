@@ -216,6 +216,7 @@ public class InstTranslator {
   }
 
   public void handleBr(LLVMValueRef inst) {
+    allocator.clear();
     if (LLVM.LLVMGetNumOperands(inst) == 1) {
       LLVMBasicBlockRef labelPtr = LLVM.LLVMGetSuccessor(inst, 0);
       String label = LLVM.LLVMGetBasicBlockName(labelPtr).getString();
