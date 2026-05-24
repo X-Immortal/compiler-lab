@@ -65,6 +65,7 @@ public class LinearScanAllocator extends RegAllocator {
       if (getEndpoint(v) >= getStartpoint(var)) {
         return;
       }
+      spill(v);
       itr.remove();
       releaseVarReg(v);
     }
