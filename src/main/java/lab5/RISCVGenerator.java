@@ -4,8 +4,8 @@ import lab5.riscv.Module;
 import lab5.riscv.RISCVBuilder;
 import lab5.riscv.code.BasicBlock;
 import lab5.riscv.code.MainFunction;
-import lab5.riscv.memory.NoneAllocator;
-import lab5.riscv.memory.RegAllocator;
+import lab5.riscv.memory.allocator.NoneAllocator;
+import lab5.riscv.memory.allocator.RegAllocator;
 import org.bytedeco.llvm.LLVM.LLVMBasicBlockRef;
 import org.bytedeco.llvm.LLVM.LLVMModuleRef;
 import org.bytedeco.llvm.LLVM.LLVMValueRef;
@@ -21,6 +21,7 @@ public class RISCVGenerator {
   private final RISCVBuilder builder = new RISCVBuilder();
   private final RegAllocator allocator = new NoneAllocator();
   private final InstTranslator translator = new InstTranslator(builder, allocator);
+  private final AllocatorTrigger trigger = new AllocatorTrigger(allocator);
   private final Map<Integer, Consumer<LLVMValueRef>> instMap = new HashMap<>();
 
   {
@@ -37,8 +38,8 @@ public class RISCVGenerator {
 
   public void translate() {
     defineGlobalVar();
-    prepare();
-    visitMainFunction(mod);
+    defineLocalVar();
+    visitMainFunction();
   }
 
   public void dump(String outputPath) {
@@ -53,14 +54,25 @@ public class RISCVGenerator {
       LLVMValueRef valPtr = LLVM.LLVMGetInitializer(val);
       int initVal = (int) LLVM.LLVMConstIntGetSExtValue(valPtr);
       mod.addGlobalVar(name, initVal);
+      allocator.defineGlobalVar(val);
     }
   }
 
-  private void prepare() {
-    visitMainFunction(new Module());
+  private void defineLocalVar() {
+    LLVMValueRef mainPtr = LLVM.LLVMGetFirstFunction(llvmMod);
+    for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(mainPtr);
+         bb != null;
+         bb = LLVM.LLVMGetNextBasicBlock(bb)) {
+      for (LLVMValueRef inst = LLVM.LLVMGetFirstInstruction(bb);
+           inst != null;
+           inst = LLVM.LLVMGetNextInstruction(inst)) {
+        trigger.accept(inst);
+      }
+    }
+    allocator.reset();
   }
 
-  private void visitMainFunction(Module mod) {
+  private void visitMainFunction() {
     LLVMValueRef mainPtr = LLVM.LLVMGetFirstFunction(llvmMod);
     int space = allocator.getStackSize();
     MainFunction main = new MainFunction(space);

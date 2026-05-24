@@ -1,5 +1,7 @@
-package lab5.riscv.memory;
+package lab5.riscv.memory.allocator;
 
+import lab5.riscv.memory.Space;
+import lab5.riscv.memory.StackSlot;
 import org.bytedeco.llvm.LLVM.LLVMValueRef;
 
 public class NoneAllocator extends RegAllocator {
@@ -8,7 +10,7 @@ public class NoneAllocator extends RegAllocator {
     if (defined(var)) {
       return symTable.get(var);
     } else {
-      StackSlot slot = allocateStackSlot(var);
+      StackSlot slot = getStackSlot(var);
       symTable.put(var, slot);
       return slot;
     }
