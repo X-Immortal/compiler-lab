@@ -77,8 +77,9 @@ public class LinearScanAllocator extends RegAllocator {
     LLVMValueRef spill = activeVars.last();
     if (getEndpoint(spill) > getEndpoint(var)) {
       StackSlot slot = getStackSlot(spill);
-      VarReg reg = (VarReg) symTable.put(spill, slot);
+      VarReg reg = (VarReg) symTable.get(spill);
       slot.set(builder, this, reg);
+      symTable.put(spill, slot);
       symTable.put(var, reg);
       activeVars.remove(spill);
       activeVars.add(var);
