@@ -12,10 +12,7 @@ import java.util.*;
 
 public class LinearScanAllocator extends RegAllocator {
   private final Map<LLVMValueRef, Pair<Integer, Integer>> liveIntervals = new HashMap<>();
-  private final TreeSet<LLVMValueRef> activeVars = new TreeSet<>(
-      (v1, v2) ->
-          getEndpoint(v1) - getEndpoint(v2)
-  );
+  private final List<LLVMValueRef> activeVars = new LinkedList<>();
   private Queue<VarReg> freeVarRegs = VarReg.getInstances();
 
   private final RISCVBuilder builder;
@@ -56,6 +53,8 @@ public class LinearScanAllocator extends RegAllocator {
   }
 
   private void expireOldIntervals(LLVMValueRef var) {
+    activeVars.sort((v1, v2) ->
+        getEndpoint(v1) - getEndpoint(v2));
     Iterator<LLVMValueRef> itr = activeVars.iterator();
     while (itr.hasNext()) {
       LLVMValueRef v = itr.next();
@@ -74,7 +73,9 @@ public class LinearScanAllocator extends RegAllocator {
   }
 
   private Space spillAtInterval(LLVMValueRef var) {
-    LLVMValueRef spill = activeVars.last();
+    activeVars.sort((v1, v2) ->
+        getEndpoint(v1) - getEndpoint(v2));
+    LLVMValueRef spill = activeVars.get(activeVars.size() - 1);
     if (getEndpoint(spill) > getEndpoint(var)) {
       StackSlot slot = getStackSlot(spill);
       VarReg reg = (VarReg) symTable.get(spill);
