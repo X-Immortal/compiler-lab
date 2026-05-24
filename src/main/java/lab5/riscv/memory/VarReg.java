@@ -10,6 +10,7 @@ public class VarReg extends Register {
     instances.offer(new VarReg(RegInfo.T3));
     instances.offer(new VarReg(RegInfo.T4));
     instances.offer(new VarReg(RegInfo.T5));
+    instances.offer(new VarReg(RegInfo.T6));
     instances.offer(new VarReg(RegInfo.S0));
     instances.offer(new VarReg(RegInfo.S1));
     instances.offer(new VarReg(RegInfo.S2));
@@ -22,11 +23,17 @@ public class VarReg extends Register {
     instances.offer(new VarReg(RegInfo.S9));
     instances.offer(new VarReg(RegInfo.S10));
     instances.offer(new VarReg(RegInfo.S11));
+    instances.offer(new VarReg(RegInfo.A0));
+    instances.offer(new VarReg(RegInfo.A1));
     instances.offer(new VarReg(RegInfo.A2));
     instances.offer(new VarReg(RegInfo.A3));
     instances.offer(new VarReg(RegInfo.A4));
     instances.offer(new VarReg(RegInfo.A5));
     instances.offer(new VarReg(RegInfo.A6));
+    instances.offer(new VarReg(RegInfo.A7));
+    instances.offer(new VarReg(RegInfo.GP));
+    instances.offer(new VarReg(RegInfo.TP));
+    instances.offer(new VarReg(RegInfo.RA));
   }
 
   private VarReg(RegInfo reg) {
