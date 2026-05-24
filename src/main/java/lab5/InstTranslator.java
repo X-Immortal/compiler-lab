@@ -1,11 +1,12 @@
 package lab5;
 
 import lab5.riscv.RISCVBuilder;
-import lab5.riscv.memory.ReservedReg;
-import lab5.riscv.memory.allocator.RegAllocator;
 import lab5.riscv.memory.RegInfo;
+import lab5.riscv.memory.ReservedReg;
 import lab5.riscv.memory.Space;
 import lab5.riscv.memory.TempReg;
+import lab5.riscv.memory.allocator.RegAllocator;
+import org.bytedeco.llvm.LLVM.LLVMBasicBlockRef;
 import org.bytedeco.llvm.LLVM.LLVMValueRef;
 import org.bytedeco.llvm.global.LLVM;
 
@@ -156,6 +157,88 @@ public class InstTranslator {
       Space op1 = allocator.allocate(op1Ptr);
       Space op2 = allocator.allocate(op2Ptr);
       handleArithOpWithoutImm(op1, op2, inst);
+    }
+  }
+
+  public void handleIcmp(LLVMValueRef inst) {
+    int pred = LLVM.LLVMGetICmpPredicate(inst);
+    LLVMValueRef lhsPtr = LLVM.LLVMGetOperand(inst, 0);
+    LLVMValueRef rhsPtr = LLVM.LLVMGetOperand(inst, 1);
+    Space resSpace = allocator.allocate(inst);
+
+    RegInfo lhsReg, rhsReg;
+    if (LLVM.LLVMIsAConstantInt(lhsPtr) != null) {
+      int imm = (int) LLVM.LLVMConstIntGetSExtValue(lhsPtr);
+      TempReg lhsTmp = allocator.allocateTempReg();
+      lhsTmp.set(builder, allocator, imm);
+      lhsReg = lhsTmp.get();
+      rhsReg = allocator.allocate(rhsPtr).get(builder, allocator, null);
+    } else if (LLVM.LLVMIsAConstantInt(rhsPtr) != null) {
+      int imm = (int) LLVM.LLVMConstIntGetSExtValue(rhsPtr);
+      TempReg rhsTmp = allocator.allocateTempReg();
+      rhsTmp.set(builder, allocator, imm);
+      rhsReg = rhsTmp.get();
+      lhsReg = allocator.allocate(lhsPtr).get(builder, allocator, null);
+    } else {
+      lhsReg = allocator.allocate(lhsPtr).get(builder, allocator, null);
+      rhsReg = allocator.allocate(rhsPtr).get(builder, allocator, null);
+    }
+
+    TempReg tmp = allocator.allocateTempReg();
+    RegInfo tmpReg = tmp.get();
+    switch (pred) {
+      case LLVM.LLVMIntEQ:
+        builder.buildSub(tmpReg, lhsReg, rhsReg);
+        builder.buildSeqz(tmpReg, tmpReg);
+        break;
+      case LLVM.LLVMIntNE:
+        builder.buildSub(tmpReg, lhsReg, rhsReg);
+        builder.buildSnez(tmpReg, tmpReg);
+        break;
+      case LLVM.LLVMIntSLT:
+        builder.buildSlt(tmpReg, lhsReg, rhsReg);
+        break;
+      case LLVM.LLVMIntSLE:
+        builder.buildSlt(tmpReg, rhsReg, lhsReg);
+        builder.buildSeqz(tmpReg, tmpReg);
+        break;
+      case LLVM.LLVMIntSGT:
+        builder.buildSlt(tmpReg, rhsReg, lhsReg);
+        break;
+      case LLVM.LLVMIntSGE:
+        builder.buildSlt(tmpReg, lhsReg, rhsReg);
+        builder.buildSeqz(tmpReg, tmpReg);
+        break;
+      default:
+        throw new RuntimeException("invalid compare predication");
+    }
+    resSpace.set(builder, allocator, tmp);
+  }
+
+  public void handleBr(LLVMValueRef inst) {
+    if (LLVM.LLVMGetNumOperands(inst) == 1) {
+      LLVMBasicBlockRef labelPtr = LLVM.LLVMGetSuccessor(inst, 0);
+      String label = LLVM.LLVMGetBasicBlockName(labelPtr).getString();
+      builder.buildJ(label);
+    } else {
+      LLVMValueRef condPtr = LLVM.LLVMGetOperand(inst, 0);
+      LLVMBasicBlockRef truePtr = LLVM.LLVMGetSuccessor(inst, 0);
+      LLVMBasicBlockRef falsePtr = LLVM.LLVMGetSuccessor(inst, 1);
+      String trueLabel = LLVM.LLVMGetBasicBlockName(truePtr).getString();
+      String falseLabel = LLVM.LLVMGetBasicBlockName(falsePtr).getString();
+      if (LLVM.LLVMIsAConstantInt(condPtr) != null) {
+        long cond = LLVM.LLVMConstIntGetSExtValue(condPtr);
+        if (cond != 0) {
+          builder.buildJ(trueLabel);
+        } else {
+          builder.buildJ(falseLabel);
+        }
+      } else {
+        Space cond = allocator.allocate(condPtr);
+        RegInfo condReg = cond.get(builder, allocator, null);
+        builder.buildBnez(condReg, trueLabel);
+        builder.buildJ(falseLabel);
+      }
     }
   }
 }

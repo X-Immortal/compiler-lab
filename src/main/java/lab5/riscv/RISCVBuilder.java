@@ -22,6 +22,10 @@ public class RISCVBuilder {
     block.addInstruction(String.format("j %s", label));
   }
 
+  public void buildBnez(RegInfo rs, String label) {
+    block.addInstruction(String.format("bnez %s, %s", rs.getName(), label));
+  }
+
   public void buildAddi(RegInfo rd, RegInfo rs1, int imm) {
     block.addInstruction(String.format("addi %s, %s, %d", rd.getName(), rs1.getName(), imm));
   }
@@ -46,6 +50,17 @@ public class RISCVBuilder {
     block.addInstruction(String.format("rem %s, %s, %s", rd.getName(), rs1.getName(), rs2.getName()));
   }
 
+  public void buildSlt(RegInfo rd, RegInfo rs1, RegInfo rs2) {
+    block.addInstruction(String.format("slt %s, %s, %s", rd.getName(), rs1.getName(), rs2.getName()));
+  }
+
+  public void buildSeqz(RegInfo rd, RegInfo rs) {
+    block.addInstruction(String.format("seqz %s, %s", rd.getName(), rs.getName()));
+  }
+
+  public void buildSnez(RegInfo rd, RegInfo rs) {
+    block.addInstruction(String.format("snez %s, %s", rd.getName(), rs.getName()));
+  }
 
   public void buildLi(RegInfo rd, int imm) {
     block.addInstruction(String.format("li %s, %d", rd.getName(), imm));
