@@ -119,4 +119,10 @@ public class LinearScanAllocator extends RegAllocator {
     activeVars.clear();
     freeVarRegs = VarReg.getInstances();
   }
+
+  @Override
+  public void clear() {
+    reset();
+    liveIntervals.clear();
+  }
 }

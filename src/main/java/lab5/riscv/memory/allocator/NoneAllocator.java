@@ -19,4 +19,8 @@ public class NoneAllocator extends RegAllocator {
   @Override
   public void record(LLVMValueRef inst) {
   }
+
+  @Override
+  public void clear() {
+  }
 }
