@@ -25,15 +25,14 @@ public class LinearScanAllocator extends RegAllocator {
       return symTable.get(var);
     } else {
       expireOldIntervals(var);
-      Space varSpace;
       if (freeVarRegs.isEmpty()) {
-        varSpace = spillAtInterval(var);
+        return spillAtInterval(var);
       } else {
-        varSpace = allocateVarReg();
+        VarReg varReg = allocateVarReg();
+        symTable.put(var, varReg);
         activeVars.add(var);
+        return varReg;
       }
-      symTable.put(var, varSpace);
-      return varSpace;
     }
   }
 
