@@ -44,7 +44,6 @@ public class RISCVGenerator {
 
   public void translate() {
     defineGlobalVar();
-    prepare();
     visitMainFunction();
   }
 
@@ -64,28 +63,19 @@ public class RISCVGenerator {
     }
   }
 
-  private void prepare() {
+  private void prepare(LLVMBasicBlockRef bb) {
     builder.positionAfter(new BasicBlock("temp"));
-    LLVMValueRef mainPtr = LLVM.LLVMGetFirstFunction(llvmMod);
-    for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(mainPtr);
-         bb != null;
-         bb = LLVM.LLVMGetNextBasicBlock(bb)) {
-      for (LLVMValueRef inst = LLVM.LLVMGetFirstInstruction(bb);
-           inst != null;
-           inst = LLVM.LLVMGetNextInstruction(inst)) {
-        allocator.record(inst);
-      }
+    for (LLVMValueRef inst = LLVM.LLVMGetFirstInstruction(bb);
+         inst != null;
+         inst = LLVM.LLVMGetNextInstruction(inst)) {
+      allocator.record(inst);
     }
 
-    for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(mainPtr);
-         bb != null;
-         bb = LLVM.LLVMGetNextBasicBlock(bb)) {
-      for (LLVMValueRef inst = LLVM.LLVMGetFirstInstruction(bb);
-           inst != null;
-           inst = LLVM.LLVMGetNextInstruction(inst)) {
-        if (LLVM.LLVMGetTypeKind(LLVM.LLVMTypeOf(inst)) != LLVM.LLVMVoidTypeKind) {
-          allocator.allocate(inst);
-        }
+    for (LLVMValueRef inst = LLVM.LLVMGetFirstInstruction(bb);
+         inst != null;
+         inst = LLVM.LLVMGetNextInstruction(inst)) {
+      if (LLVM.LLVMGetTypeKind(LLVM.LLVMTypeOf(inst)) != LLVM.LLVMVoidTypeKind) {
+        allocator.allocate(inst);
       }
     }
 
@@ -99,6 +89,7 @@ public class RISCVGenerator {
     for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(mainPtr);
          bb != null;
          bb = LLVM.LLVMGetNextBasicBlock(bb)) {
+      prepare(bb);
       BasicBlock block = visitBasicBlock(bb);
       main.addBasicBlock(block);
     }
