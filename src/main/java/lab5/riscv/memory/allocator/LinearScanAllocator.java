@@ -15,7 +15,7 @@ public class LinearScanAllocator extends RegAllocator {
       (v1, v2) ->
           getEndpoint(v1) - getEndpoint(v2)
   );
-  private final Queue<VarReg> freeVarRegs = VarReg.getInstances();
+  private Queue<VarReg> freeVarRegs = VarReg.getInstances();
 
   private static int lineCounter = 0;
 
@@ -100,5 +100,12 @@ public class LinearScanAllocator extends RegAllocator {
     if (LLVM.LLVMGetTypeKind(LLVM.LLVMTypeOf(inst)) != LLVM.LLVMVoidTypeKind) {
       liveIntervals.put(inst, new Pair<>(lineNo, lineNo));
     }
+  }
+
+  @Override
+  public void reset() {
+    super.reset();
+    activeVars.clear();
+    freeVarRegs = VarReg.getInstances();
   }
 }
