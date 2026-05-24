@@ -164,7 +164,7 @@ public class InstTranslator {
     int pred = LLVM.LLVMGetICmpPredicate(inst);
     LLVMValueRef lhsPtr = LLVM.LLVMGetOperand(inst, 0);
     LLVMValueRef rhsPtr = LLVM.LLVMGetOperand(inst, 1);
-    Space resSpace = allocator.allocate(inst);
+    Space res = allocator.allocate(inst);
 
     RegInfo lhsReg, rhsReg;
     if (LLVM.LLVMIsAConstantInt(lhsPtr) != null) {
@@ -212,7 +212,7 @@ public class InstTranslator {
       default:
         throw new RuntimeException("invalid compare predication");
     }
-    resSpace.set(builder, allocator, tmp);
+    res.set(builder, allocator, tmp);
   }
 
   public void handleBr(LLVMValueRef inst) {
@@ -239,6 +239,18 @@ public class InstTranslator {
         builder.buildBnez(condReg, trueLabel);
         builder.buildJ(falseLabel);
       }
+    }
+  }
+
+  public void handleSext(LLVMValueRef inst) {
+    LLVMValueRef opPtr = LLVM.LLVMGetOperand(inst, 0);
+    Space res = allocator.allocate(inst);
+    if (LLVM.LLVMIsAConstantInt(opPtr) != null) {
+      int imm = (int) LLVM.LLVMConstIntGetSExtValue(opPtr);
+      res.set(builder, allocator, imm);
+    } else {
+      Space op = allocator.allocate(opPtr);
+      res.set(builder, allocator, op);
     }
   }
 }
