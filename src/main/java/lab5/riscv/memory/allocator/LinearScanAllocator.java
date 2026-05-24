@@ -49,11 +49,13 @@ public class LinearScanAllocator extends RegAllocator {
   }
 
   private void expireOldIntervals(LLVMValueRef var) {
-    for (LLVMValueRef v : activeVars) {
+    Iterator<LLVMValueRef> itr = activeVars.iterator();
+    while (itr.hasNext()) {
+      LLVMValueRef v = itr.next();
       if (getEndpoint(v) >= getStartpoint(var)) {
         return;
       }
-      activeVars.remove(v);
+      itr.remove();
       releaseVarReg(v);
     }
   }
