@@ -30,6 +30,10 @@ public class RISCVGenerator {
     instMap.put(LLVM.LLVMStore, translator::handleStore);
     instMap.put(LLVM.LLVMLoad, translator::handleLoad);
     instMap.put(LLVM.LLVMAdd, translator::handleAdd);
+    instMap.put(LLVM.LLVMSub, translator::handleSub);
+    instMap.put(LLVM.LLVMMul, translator::handleMulDivRem);
+    instMap.put(LLVM.LLVMSDiv, translator::handleMulDivRem);
+    instMap.put(LLVM.LLVMSRem, translator::handleMulDivRem);
   }
 
   public RISCVGenerator(org.llvm4j.llvm4j.Module mod) {

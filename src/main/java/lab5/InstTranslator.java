@@ -55,35 +55,107 @@ public class InstTranslator {
   }
 
   public void handleAdd(LLVMValueRef inst) {
-    LLVMValueRef op1 = LLVM.LLVMGetOperand(inst, 0);
-    LLVMValueRef op2 = LLVM.LLVMGetOperand(inst, 1);
-    Space resSpace = allocator.allocate(inst);
-    if (LLVM.LLVMIsAConstantInt(op1) != null) {
-      handleAddi(op2, op1, resSpace);
-    } else if (LLVM.LLVMIsAConstantInt(op2) != null) {
-      handleAddi(op1, op2, resSpace);
+    LLVMValueRef op1Ptr = LLVM.LLVMGetOperand(inst, 0);
+    LLVMValueRef op2Ptr = LLVM.LLVMGetOperand(inst, 1);
+    if (LLVM.LLVMIsAConstantInt(op1Ptr) != null) {
+      int imm = (int) LLVM.LLVMConstIntGetSExtValue(op1Ptr);
+      Space op2 = allocator.allocate(op2Ptr);
+      handleAddi(op2, imm, inst);
+    } else if (LLVM.LLVMIsAConstantInt(op2Ptr) != null) {
+      int imm = (int) LLVM.LLVMConstIntGetSExtValue(op2Ptr);
+      Space op1 = allocator.allocate(op1Ptr);
+      handleAddi(op1, imm, inst);
     } else {
-      handleAdd(op1, op2, resSpace);
+      Space op1 = allocator.allocate(op1Ptr);
+      Space op2 = allocator.allocate(op2Ptr);
+      handleArithOpWithoutImm(op1, op2, inst);
     }
   }
 
-  private void handleAdd(LLVMValueRef op1, LLVMValueRef op2, Space resSpace) {
+  private void handleArithOpWithoutImm(Space op1, Space op2, LLVMValueRef inst) {
+    Space resSpace = allocator.allocate(inst);
+    TempReg resTmp = allocator.allocateTempReg();
+    RegInfo resReg = resTmp.get();
+    RegInfo op1Reg = op1.get(builder, allocator, null);
+    RegInfo op2Reg = op2.get(builder, allocator, null);
+
+    int opcode = LLVM.LLVMGetInstructionOpcode(inst);
+    switch (opcode) {
+      case LLVM.LLVMAdd:
+        builder.buildAdd(resReg, op1Reg, op2Reg);
+        break;
+      case LLVM.LLVMSub:
+        builder.buildSub(resReg, op1Reg, op2Reg);
+        break;
+      case LLVM.LLVMMul:
+        builder.buildMul(resReg, op1Reg, op2Reg);
+        break;
+      case LLVM.LLVMSDiv:
+        builder.buildDiv(resReg, op1Reg, op2Reg);
+        break;
+      case LLVM.LLVMSRem:
+        builder.buildRem(resReg, op1Reg, op2Reg);
+        break;
+      default:
+        throw new RuntimeException("invalid operator");
+    }
+
+    resSpace.set(builder, allocator, resTmp);
+    allocator.releaseTempReg(resTmp);
+  }
+
+  private void handleAddi(Space varOp, int imm, LLVMValueRef inst) {
+    Space resSpace = allocator.allocate(inst);
     TempReg tmp = allocator.allocateTempReg();
     RegInfo tmpReg = tmp.get();
-    RegInfo op1Reg = allocator.allocate(op1).get(builder, allocator, null);
-    RegInfo op2Reg = allocator.allocate(op2).get(builder, allocator, null);
-    builder.buildAdd(tmpReg, op1Reg, op2Reg);
+    RegInfo op1Reg = varOp.get(builder, allocator, null);
+    builder.buildAddi(tmpReg, op1Reg, imm);
     resSpace.set(builder, allocator, tmp);
     allocator.releaseTempReg(tmp);
   }
 
-  private void handleAddi(LLVMValueRef op1, LLVMValueRef op2, Space resSpace) {
-    int imm = (int) LLVM.LLVMConstIntGetSExtValue(op2);
-    TempReg tmp = allocator.allocateTempReg();
-    RegInfo tmpReg = tmp.get();
-    RegInfo op1Reg = allocator.allocate(op1).get(builder, allocator, null);
-    builder.buildAddi(tmpReg, op1Reg, imm);
-    resSpace.set(builder, allocator, tmp);
-    allocator.releaseTempReg(tmp);
+  public void handleSub(LLVMValueRef inst) {
+    LLVMValueRef op1Ptr = LLVM.LLVMGetOperand(inst, 0);
+    LLVMValueRef op2Ptr = LLVM.LLVMGetOperand(inst, 1);
+    if (LLVM.LLVMIsAConstantInt(op1Ptr) != null) {
+      int imm = (int) LLVM.LLVMConstIntGetSExtValue(op1Ptr);
+      TempReg immTmp = allocator.allocateTempReg();
+      immTmp.set(builder, allocator, imm);
+      Space op2 = allocator.allocate(op2Ptr);
+      handleArithOpWithoutImm(immTmp, op2, inst);
+      allocator.releaseTempReg(immTmp);
+    } else if (LLVM.LLVMIsAConstantInt(op2Ptr) != null) {
+      int imm = (int) LLVM.LLVMConstIntGetSExtValue(op2Ptr);
+      Space op1 = allocator.allocate(op1Ptr);
+      handleAddi(op1, -imm, inst);
+    } else {
+      Space op1 = allocator.allocate(op1Ptr);
+      Space op2 = allocator.allocate(op2Ptr);
+      handleArithOpWithoutImm(op1, op2, inst);
+    }
+  }
+
+  public void handleMulDivRem(LLVMValueRef inst) {
+    LLVMValueRef op1Ptr = LLVM.LLVMGetOperand(inst, 0);
+    LLVMValueRef op2Ptr = LLVM.LLVMGetOperand(inst, 1);
+    if (LLVM.LLVMIsAConstantInt(op1Ptr) != null) {
+      int imm = (int) LLVM.LLVMConstIntGetSExtValue(op1Ptr);
+      TempReg immTmp = allocator.allocateTempReg();
+      immTmp.set(builder, allocator, imm);
+      Space op2 = allocator.allocate(op2Ptr);
+      handleArithOpWithoutImm(immTmp, op2, inst);
+      allocator.releaseTempReg(immTmp);
+    } else if (LLVM.LLVMIsAConstantInt(op2Ptr) != null) {
+      int imm = (int) LLVM.LLVMConstIntGetSExtValue(op2Ptr);
+      TempReg immTmp = allocator.allocateTempReg();
+      immTmp.set(builder, allocator, imm);
+      Space op1 = allocator.allocate(op1Ptr);
+      handleArithOpWithoutImm(op1, immTmp, inst);
+      allocator.releaseTempReg(immTmp);
+    } else {
+      Space op1 = allocator.allocate(op1Ptr);
+      Space op2 = allocator.allocate(op2Ptr);
+      handleArithOpWithoutImm(op1, op2, inst);
+    }
   }
 }

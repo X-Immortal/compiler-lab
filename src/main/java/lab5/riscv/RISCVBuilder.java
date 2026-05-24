@@ -34,6 +34,19 @@ public class RISCVBuilder {
     block.addInstruction(String.format("sub %s, %s, %s", rd.getName(), rs1.getName(), rs2.getName()));
   }
 
+  public void buildMul(RegInfo rd, RegInfo rs1, RegInfo rs2) {
+    block.addInstruction(String.format("mul %s, %s, %s", rd.getName(), rs1.getName(), rs2.getName()));
+  }
+
+  public void buildDiv(RegInfo rd, RegInfo rs1, RegInfo rs2) {
+    block.addInstruction(String.format("div %s, %s, %s", rd.getName(), rs1.getName(), rs2.getName()));
+  }
+
+  public void buildRem(RegInfo rd, RegInfo rs1, RegInfo rs2) {
+    block.addInstruction(String.format("rem %s, %s, %s", rd.getName(), rs1.getName(), rs2.getName()));
+  }
+
+
   public void buildLi(RegInfo rd, int imm) {
     block.addInstruction(String.format("li %s, %d", rd.getName(), imm));
   }
