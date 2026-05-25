@@ -95,6 +95,10 @@ public class LinearScanAllocator extends RegAllocator {
     return ++lineCounter;
   }
 
+  private static int curLineNo() {
+    return lineCounter;
+  }
+
   @Override
   public void record(LLVMValueRef inst) {
     int lineNo = nextLineNo();
@@ -110,6 +114,21 @@ public class LinearScanAllocator extends RegAllocator {
     if (LLVM.LLVMGetTypeKind(LLVM.LLVMTypeOf(inst)) != LLVM.LLVMVoidTypeKind) {
       liveIntervals.put(inst, new Pair<>(lineNo, lineNo));
     }
+
+    fixAlloca();
+  }
+
+  private void fixAlloca() {
+    Map<LLVMValueRef, Pair<Integer, Integer>> buf = new HashMap<>();
+    liveIntervals.forEach(
+        (v, pair) -> {
+          if (LLVM.LLVMIsAInstruction(v) != null &&
+            LLVM.LLVMGetInstructionOpcode(v) == LLVM.LLVMAlloca) {
+            buf.put(v, new Pair<>(pair.a, curLineNo()));
+          }
+        }
+    );
+    liveIntervals.putAll(buf);
   }
 
   @Override
