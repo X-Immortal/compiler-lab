@@ -222,8 +222,8 @@ public class InstTranslator {
       builder.buildJ(label);
     } else {
       LLVMValueRef condPtr = LLVM.LLVMGetOperand(inst, 0);
-      LLVMBasicBlockRef truePtr = LLVM.LLVMValueAsBasicBlock(LLVM.LLVMGetOperand(inst, 1));
-      LLVMBasicBlockRef falsePtr = LLVM.LLVMValueAsBasicBlock(LLVM.LLVMGetOperand(inst, 2));
+      LLVMBasicBlockRef truePtr = LLVM.LLVMValueAsBasicBlock(LLVM.LLVMGetOperand(inst, 2));
+      LLVMBasicBlockRef falsePtr = LLVM.LLVMValueAsBasicBlock(LLVM.LLVMGetOperand(inst, 1));
 //      LLVMBasicBlockRef truePtr = LLVM.LLVMGetSuccessor(inst, 0);
 //      LLVMBasicBlockRef falsePtr = LLVM.LLVMGetSuccessor(inst, 1);
       String trueLabel = LLVM.LLVMGetBasicBlockName(truePtr).getString();
