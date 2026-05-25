@@ -31,6 +31,8 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   private BasicBlock labelFalse = null;
   private BasicBlock labelNext = null;
   private boolean genBranch = false;
+  private BasicBlock retBlock = null;
+  private Value retVal = null;
   private boolean blockEnded = false;
 
   private void enterScope() {
@@ -148,10 +150,18 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
         context.getFunctionType(type, paramsType, false));
     currentScope.define(name, func);
 
+    retBlock = context.newBasicBlock("ret");
+
     BasicBlock entryBlock = context.newBasicBlock("entry");
     func.addBasicBlock(entryBlock);
     builder.positionAfter(entryBlock);
     blockEnded = false;
+
+    if (!type.isVoidType()) {
+      AllocaInstruction alloca = builder.buildAlloca(type, Option.of("retval"));
+      retVal = alloca.getLValue();
+    }
+
     currentFunction = func;
     enterScope();
 
@@ -162,15 +172,21 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
     visit(ctx.block());
 
     if (!blockEnded) {
-      if (type.isVoidType()) {
-        builder.buildReturn(Option.empty());
-      } else {
-        builder.getInsertionBlock().unwrap().delete();
-      }
+      builder.buildBranch(retBlock);
+    }
+
+    func.addBasicBlock(retBlock);
+    builder.positionAfter(retBlock);
+    if (type.isVoidType()) {
+      builder.buildReturn(Option.empty());
+    } else {
+      LoadInstruction load = builder.buildLoad(retVal, Option.of("retval"));
+      builder.buildReturn(Option.of(load.getLValue()));
     }
 
     exitScope();
     currentFunction = null;
+    retBlock = null;
     return null;
   }
 
@@ -375,11 +391,10 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
 
   @Override
   public Value visitReturnStmt(SysYParser.ReturnStmtContext ctx) {
-    if (ctx.exp() == null) {
-      builder.buildReturn(Option.empty());
-    } else {
-      builder.buildReturn(Option.of(visit(ctx.exp())));
+    if (ctx.exp() != null) {
+      builder.buildStore(retVal, visit(ctx.exp()));
     }
+    builder.buildBranch(retBlock);
     blockEnded = true;
     return null;
   }
