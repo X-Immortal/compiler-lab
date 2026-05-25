@@ -84,6 +84,4 @@ public abstract class RegAllocator {
     symTable.clear();
     symTable.putAll(globalVarMap);
   }
-
-  public abstract void clear();
 }

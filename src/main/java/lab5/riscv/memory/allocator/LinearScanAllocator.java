@@ -11,7 +11,6 @@ import org.bytedeco.llvm.global.LLVM;
 import java.util.*;
 
 public class LinearScanAllocator extends RegAllocator {
-//  private final Set<LLVMValueRef> localVars = new HashSet<>();
   private final Map<LLVMValueRef, Pair<Integer, Integer>> liveIntervals = new HashMap<>();
   private final List<LLVMValueRef> activeVars = new LinkedList<>();
   private Queue<VarReg> freeVarRegs = VarReg.getInstances();
@@ -28,10 +27,6 @@ public class LinearScanAllocator extends RegAllocator {
   public Space allocate(LLVMValueRef var) {
     if (defined(var)) {
       return symTable.get(var);
-//    } else if (isLocalVar(var)) {
-//      StackSlot slot = getStackSlot(var);
-//      symTable.put(var, slot);
-//      return slot;
     } else {
       expireOldIntervals(var);
       if (freeVarRegs.isEmpty()) {
@@ -44,10 +39,6 @@ public class LinearScanAllocator extends RegAllocator {
       }
     }
   }
-
-//  private boolean isLocalVar(LLVMValueRef var) {
-//    return localVars.contains(var);
-//  }
 
   private VarReg allocateVarReg() {
     return freeVarRegs.poll();
@@ -121,11 +112,7 @@ public class LinearScanAllocator extends RegAllocator {
     }
 
     if (LLVM.LLVMGetTypeKind(LLVM.LLVMTypeOf(inst)) != LLVM.LLVMVoidTypeKind) {
-//      if (LLVM.LLVMGetInstructionOpcode(inst) == LLVM.LLVMAlloca) {
-//        localVars.add(inst);
-//      } else {
         liveIntervals.put(inst, new Pair<>(lineNo, lineNo));
-//      }
     }
 
     fixAlloca();
@@ -149,16 +136,6 @@ public class LinearScanAllocator extends RegAllocator {
     super.reset();
     activeVars.clear();
     freeVarRegs = VarReg.getInstances();
-  }
-
-  @Override
-  public void clear() {
-    for (LLVMValueRef v : activeVars) {
-      spill(v);
-    }
-    activeVars.clear();
-    freeVarRegs = VarReg.getInstances();
-//    liveIntervals.clear();
   }
 
   private VarReg spill(LLVMValueRef var) {
