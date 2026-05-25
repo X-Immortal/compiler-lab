@@ -19,7 +19,7 @@ public class RISCVGenerator {
   private final LLVMModuleRef llvmMod;
   private final Module mod = new Module();
   private final RISCVBuilder builder = new RISCVBuilder();
-  private final RegAllocator allocator = new LinearScanAllocator(builder);
+  private final RegAllocator allocator = new LinearScanAllocator();
 //  private final RegAllocator allocator = new NoneAllocator();
   private final InstTranslator translator = new InstTranslator(builder, allocator);
   private final Map<Integer, Consumer<LLVMValueRef>> instMap = new HashMap<>();

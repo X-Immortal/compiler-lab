@@ -1,6 +1,5 @@
 package lab5.riscv.memory.allocator;
 
-import lab5.riscv.RISCVBuilder;
 import lab5.riscv.memory.Space;
 import lab5.riscv.memory.StackSlot;
 import lab5.riscv.memory.VarReg;
@@ -15,11 +14,11 @@ public class LinearScanAllocator extends RegAllocator {
   private final List<LLVMValueRef> activeVars = new LinkedList<>();
   private Queue<VarReg> freeVarRegs = VarReg.getInstances();
 
-  private final RISCVBuilder builder;
+//  private final RISCVBuilder builder;
 
-  public LinearScanAllocator(RISCVBuilder builder) {
-    this.builder = builder;
-  }
+//  public LinearScanAllocator(RISCVBuilder builder) {
+//    this.builder = builder;
+//  }
 
   private static int lineCounter = 0;
 
@@ -67,11 +66,13 @@ public class LinearScanAllocator extends RegAllocator {
   }
 
   private void releaseVarReg(LLVMValueRef var) {
-    StackSlot slot = getStackSlot(var);
-    VarReg reg = (VarReg) symTable.get(var);
-    symTable.put(var, slot);
+//    StackSlot slot = getStackSlot(var);
+//    VarReg reg = (VarReg) symTable.get(var);
+//    symTable.put(var, slot);
+//    freeVarRegs.offer(reg);
+//    symTable.remove(var);
+    VarReg reg = (VarReg) symTable.put(var, getStackSlot(var));
     freeVarRegs.offer(reg);
-    symTable.remove(var);
   }
 
   private Space spillAtInterval(LLVMValueRef var) {
@@ -139,10 +140,11 @@ public class LinearScanAllocator extends RegAllocator {
   }
 
   private VarReg spill(LLVMValueRef var) {
-    StackSlot slot = getStackSlot(var);
-    VarReg reg = (VarReg) symTable.get(var);
-    slot.set(builder, this, reg);
-    symTable.put(var, slot);
-    return reg;
+//    StackSlot slot = getStackSlot(var);
+//    VarReg reg = (VarReg) symTable.get(var);
+//    slot.set(builder, this, reg);
+//    symTable.put(var, slot);
+//    return reg;
+    return (VarReg) symTable.put(var, getStackSlot(var));
   }
 }
