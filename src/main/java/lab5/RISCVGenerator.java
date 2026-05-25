@@ -4,7 +4,7 @@ import lab5.riscv.Module;
 import lab5.riscv.RISCVBuilder;
 import lab5.riscv.code.BasicBlock;
 import lab5.riscv.code.MainFunction;
-import lab5.riscv.memory.allocator.NoneAllocator;
+import lab5.riscv.memory.allocator.LinearScanAllocator;
 import lab5.riscv.memory.allocator.RegAllocator;
 import org.bytedeco.llvm.LLVM.LLVMBasicBlockRef;
 import org.bytedeco.llvm.LLVM.LLVMModuleRef;
@@ -19,8 +19,8 @@ public class RISCVGenerator {
   private final LLVMModuleRef llvmMod;
   private final Module mod = new Module();
   private final RISCVBuilder builder = new RISCVBuilder();
-//  private final RegAllocator allocator = new LinearScanAllocator(builder);
-  private final RegAllocator allocator = new NoneAllocator();
+  private final RegAllocator allocator = new LinearScanAllocator(builder);
+//  private final RegAllocator allocator = new NoneAllocator();
   private final InstTranslator translator = new InstTranslator(builder, allocator);
   private final Map<Integer, Consumer<LLVMValueRef>> instMap = new HashMap<>();
 
