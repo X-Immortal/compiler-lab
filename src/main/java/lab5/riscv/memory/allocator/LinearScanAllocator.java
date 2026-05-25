@@ -12,13 +12,7 @@ import java.util.*;
 public class LinearScanAllocator extends RegAllocator {
   private final Map<LLVMValueRef, Pair<Integer, Integer>> liveIntervals = new HashMap<>();
   private final List<LLVMValueRef> activeVars = new LinkedList<>();
-  private Queue<VarReg> freeVarRegs = VarReg.getInstances();
-
-//  private final RISCVBuilder builder;
-
-//  public LinearScanAllocator(RISCVBuilder builder) {
-//    this.builder = builder;
-//  }
+  private final Queue<VarReg> freeVarRegs = VarReg.getInstances();
 
   private static int lineCounter = 0;
 
@@ -66,7 +60,6 @@ public class LinearScanAllocator extends RegAllocator {
   }
 
   private void releaseVarReg(LLVMValueRef var) {
-//    VarReg reg = (VarReg) symTable.put(var, getStackSlot(var));
     freeVarRegs.offer((VarReg) symTable.get(var));
   }
 
@@ -127,19 +120,7 @@ public class LinearScanAllocator extends RegAllocator {
     liveIntervals.putAll(buf);
   }
 
-  @Override
-  public void reset() {
-    super.reset();
-    activeVars.clear();
-    freeVarRegs = VarReg.getInstances();
-  }
-
   private VarReg spill(LLVMValueRef var) {
-//    StackSlot slot = getStackSlot(var);
-//    VarReg reg = (VarReg) symTable.get(var);
-//    slot.set(builder, this, reg);
-//    symTable.put(var, slot);
-//    return reg;
     return (VarReg) symTable.put(var, getStackSlot(var));
   }
 }

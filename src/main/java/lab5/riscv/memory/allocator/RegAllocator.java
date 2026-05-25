@@ -13,7 +13,6 @@ public abstract class RegAllocator {
   private static final Queue<TempReg> defaultTempRegs = TempReg.getInstances();
 
   protected final Map<LLVMValueRef, StackSlot> stackMap = new HashMap<>();
-  protected final Map<LLVMValueRef, GlobalVar> globalVarMap = new HashMap<>();
   protected final Map<LLVMValueRef, Space> symTable = new HashMap<>();
   protected Queue<TempReg> tempRegs = new LinkedList<>(defaultTempRegs);
 
@@ -44,7 +43,6 @@ public abstract class RegAllocator {
   public void defineGlobalVar(LLVMValueRef gVar) {
     String name = LLVM.LLVMGetValueName(gVar).getString();
     GlobalVar var = new GlobalVar(name);
-    globalVarMap.put(gVar, var);
     symTable.put(gVar, var);
   }
 
@@ -77,11 +75,5 @@ public abstract class RegAllocator {
 
   public void resetTempReg() {
     tempRegs = new LinkedList<>(defaultTempRegs);
-  }
-
-  public void reset() {
-    resetTempReg();
-    symTable.clear();
-    symTable.putAll(globalVarMap);
   }
 }

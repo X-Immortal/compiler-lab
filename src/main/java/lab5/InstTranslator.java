@@ -77,7 +77,7 @@ public class InstTranslator {
     Space resSpace = allocator.allocate(inst);
     TempReg resTmp = allocator.allocateTempReg();
     RegInfo resReg = resTmp.get();
-    RegInfo op1Reg = op1.get(builder, allocator, null);
+    RegInfo op1Reg = op1.get(builder, allocator, resReg);
     RegInfo op2Reg = op2.get(builder, allocator, null);
 
     int opcode = LLVM.LLVMGetInstructionOpcode(inst);
@@ -102,17 +102,15 @@ public class InstTranslator {
     }
 
     resSpace.set(builder, allocator, resTmp);
-    allocator.releaseTempReg(resTmp);
   }
 
   private void handleAddi(Space varOp, int imm, LLVMValueRef inst) {
     Space resSpace = allocator.allocate(inst);
     TempReg tmp = allocator.allocateTempReg();
     RegInfo tmpReg = tmp.get();
-    RegInfo op1Reg = varOp.get(builder, allocator, null);
+    RegInfo op1Reg = varOp.get(builder, allocator, tmpReg);
     builder.buildAddi(tmpReg, op1Reg, imm);
     resSpace.set(builder, allocator, tmp);
-    allocator.releaseTempReg(tmp);
   }
 
   public void handleSub(LLVMValueRef inst) {
@@ -124,7 +122,6 @@ public class InstTranslator {
       immTmp.set(builder, allocator, imm);
       Space op2 = allocator.allocate(op2Ptr);
       handleArithOpWithoutImm(immTmp, op2, inst);
-      allocator.releaseTempReg(immTmp);
     } else if (LLVM.LLVMIsAConstantInt(op2Ptr) != null) {
       int imm = (int) LLVM.LLVMConstIntGetSExtValue(op2Ptr);
       Space op1 = allocator.allocate(op1Ptr);
@@ -145,14 +142,12 @@ public class InstTranslator {
       immTmp.set(builder, allocator, imm);
       Space op2 = allocator.allocate(op2Ptr);
       handleArithOpWithoutImm(immTmp, op2, inst);
-      allocator.releaseTempReg(immTmp);
     } else if (LLVM.LLVMIsAConstantInt(op2Ptr) != null) {
       int imm = (int) LLVM.LLVMConstIntGetSExtValue(op2Ptr);
       TempReg immTmp = allocator.allocateTempReg();
       immTmp.set(builder, allocator, imm);
       Space op1 = allocator.allocate(op1Ptr);
       handleArithOpWithoutImm(op1, immTmp, inst);
-      allocator.releaseTempReg(immTmp);
     } else {
       Space op1 = allocator.allocate(op1Ptr);
       Space op2 = allocator.allocate(op2Ptr);
@@ -222,8 +217,6 @@ public class InstTranslator {
       builder.buildJ(label);
     } else {
       LLVMValueRef condPtr = LLVM.LLVMGetOperand(inst, 0);
-//      LLVMBasicBlockRef truePtr = LLVM.LLVMValueAsBasicBlock(LLVM.LLVMGetOperand(inst, 2));
-//      LLVMBasicBlockRef falsePtr = LLVM.LLVMValueAsBasicBlock(LLVM.LLVMGetOperand(inst, 1));
       LLVMBasicBlockRef truePtr = LLVM.LLVMGetSuccessor(inst, 0);
       LLVMBasicBlockRef falsePtr = LLVM.LLVMGetSuccessor(inst, 1);
       String trueLabel = LLVM.LLVMGetBasicBlockName(truePtr).getString();

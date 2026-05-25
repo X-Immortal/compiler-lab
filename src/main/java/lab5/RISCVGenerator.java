@@ -67,7 +67,6 @@ public class RISCVGenerator {
 
   private void prepare() {
     LLVMValueRef mainPtr = LLVM.LLVMGetFirstFunction(llvmMod);
-    builder.positionAfter(new BasicBlock("temp"));
     for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(mainPtr);
          bb != null;
          bb = LLVM.LLVMGetNextBasicBlock(bb)) {
@@ -89,8 +88,6 @@ public class RISCVGenerator {
         }
       }
     }
-
-//    allocator.reset();
   }
 
   private void visitMainFunction() {

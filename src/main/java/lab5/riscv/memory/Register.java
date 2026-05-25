@@ -17,17 +17,15 @@ public abstract class Register extends Space {
 
   @Override
   public void set(RISCVBuilder builder, RegAllocator allocator, Space val) {
-    val.get(builder, allocator, reg);
+    RegInfo valReg = val.get(builder, allocator, reg);
+    if (valReg != reg) {
+      builder.buildMv(reg, valReg);
+    }
   }
 
   @Override
   public RegInfo get(RISCVBuilder builder, RegAllocator allocator, RegInfo reg) {
-    if (reg == null) {
-      return get();
-    } else {
-      builder.buildMv(reg, this.reg);
-      return reg;
-    }
+    return get();
   }
 
   public RegInfo get() {
