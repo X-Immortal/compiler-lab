@@ -90,7 +90,7 @@ public class RISCVGenerator {
       }
     }
 
-    allocator.reset();
+//    allocator.reset();
   }
 
   private void visitMainFunction() {
