@@ -71,8 +71,8 @@ public class LinearScanAllocator extends RegAllocator {
 //    symTable.put(var, slot);
 //    freeVarRegs.offer(reg);
 //    symTable.remove(var);
-    VarReg reg = (VarReg) symTable.put(var, getStackSlot(var));
-    freeVarRegs.offer(reg);
+//    VarReg reg = (VarReg) symTable.put(var, getStackSlot(var));
+    freeVarRegs.offer((VarReg) symTable.get(var));
   }
 
   private Space spillAtInterval(LLVMValueRef var) {
