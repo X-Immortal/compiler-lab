@@ -11,6 +11,7 @@ import org.bytedeco.llvm.global.LLVM;
 import java.util.*;
 
 public class LinearScanAllocator extends RegAllocator {
+  private final Set<LLVMValueRef> localVars = new HashSet<>();
   private final Map<LLVMValueRef, Pair<Integer, Integer>> liveIntervals = new HashMap<>();
   private final List<LLVMValueRef> activeVars = new LinkedList<>();
   private Queue<VarReg> freeVarRegs = VarReg.getInstances();
@@ -27,6 +28,10 @@ public class LinearScanAllocator extends RegAllocator {
   public Space allocate(LLVMValueRef var) {
     if (defined(var)) {
       return symTable.get(var);
+    } else if (isLocalVar(var)) {
+      StackSlot slot = getStackSlot(var);
+      symTable.put(var, slot);
+      return slot;
     } else {
       expireOldIntervals(var);
       if (freeVarRegs.isEmpty()) {
@@ -38,6 +43,10 @@ public class LinearScanAllocator extends RegAllocator {
         return varReg;
       }
     }
+  }
+
+  private boolean isLocalVar(LLVMValueRef var) {
+    return localVars.contains(var);
   }
 
   private VarReg allocateVarReg() {
@@ -112,24 +121,26 @@ public class LinearScanAllocator extends RegAllocator {
     }
 
     if (LLVM.LLVMGetTypeKind(LLVM.LLVMTypeOf(inst)) != LLVM.LLVMVoidTypeKind) {
-      liveIntervals.put(inst, new Pair<>(lineNo, lineNo));
+      if (LLVM.LLVMGetInstructionOpcode(inst) == LLVM.LLVMAlloca) {
+        localVars.add(inst);
+      } else {
+        liveIntervals.put(inst, new Pair<>(lineNo, lineNo));
+      }
     }
-
-    fixAlloca();
   }
 
-  private void fixAlloca() {
-    Map<LLVMValueRef, Pair<Integer, Integer>> buf = new HashMap<>();
-    liveIntervals.forEach(
-        (v, pair) -> {
-          if (LLVM.LLVMIsAInstruction(v) != null &&
-            LLVM.LLVMGetInstructionOpcode(v) == LLVM.LLVMAlloca) {
-            buf.put(v, new Pair<>(pair.a, curLineNo()));
-          }
-        }
-    );
-    liveIntervals.putAll(buf);
-  }
+//  private void fixAlloca() {
+//    Map<LLVMValueRef, Pair<Integer, Integer>> buf = new HashMap<>();
+//    liveIntervals.forEach(
+//        (v, pair) -> {
+//          if (LLVM.LLVMIsAInstruction(v) != null &&
+//            LLVM.LLVMGetInstructionOpcode(v) == LLVM.LLVMAlloca) {
+//            buf.put(v, new Pair<>(pair.a, curLineNo()));
+//          }
+//        }
+//    );
+//    liveIntervals.putAll(buf);
+//  }
 
   @Override
   public void reset() {
@@ -145,7 +156,7 @@ public class LinearScanAllocator extends RegAllocator {
     }
     activeVars.clear();
     freeVarRegs = VarReg.getInstances();
-    liveIntervals.clear();
+//    liveIntervals.clear();
   }
 
   private VarReg spill(LLVMValueRef var) {
