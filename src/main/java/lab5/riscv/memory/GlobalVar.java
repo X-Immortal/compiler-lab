@@ -3,7 +3,7 @@ package lab5.riscv.memory;
 import lab5.riscv.RISCVBuilder;
 import lab5.riscv.memory.allocator.RegAllocator;
 
-public class GlobalVar extends Space {
+public class GlobalVar implements Space {
   private final String name;
 
   public GlobalVar(String name) {

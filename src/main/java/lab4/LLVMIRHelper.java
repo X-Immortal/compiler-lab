@@ -16,8 +16,7 @@ public class LLVMIRHelper {
 
     SysYLexer lexer = new SysYLexer(CharStreams.fromFileName(args[0]));
     SysYParser parser =new SysYParser(new CommonTokenStream(lexer));
-    LLVMIRGenerator generator = new LLVMIRGenerator();
-    generator.visit(parser.program());
+    LLVMIRGenerator generator = new LLVMIRGenerator(parser.program());
     generator.dump(args[1]);
   }
 }

@@ -35,6 +35,10 @@ public class LLVMIRGenerator extends SysYParserBaseVisitor<Value> {
   private Value retVal = null;
   private boolean blockEnded = false;
 
+  public LLVMIRGenerator(ParseTree prog) {
+    visit(prog);
+  }
+
   private void enterScope() {
     currentScope = new Scope(currentScope);
   }

@@ -3,7 +3,7 @@ package lab5.riscv.memory;
 import lab5.riscv.RISCVBuilder;
 import lab5.riscv.memory.allocator.RegAllocator;
 
-public class StackSlot extends Space {
+public class StackSlot implements Space {
   private static int offCounter = 0;
 
   private final int offset;

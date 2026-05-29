@@ -41,9 +41,10 @@ public class RISCVGenerator {
 
   public RISCVGenerator(org.llvm4j.llvm4j.Module mod) {
     this.llvmMod = mod.getRef();
+    translate();
   }
 
-  public void translate() {
+  private void translate() {
     defineGlobalVar();
     prepare();
     visitMainFunction();

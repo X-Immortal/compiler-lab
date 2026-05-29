@@ -17,10 +17,8 @@ public class RISCVHelper {
 
     SysYLexer lexer = new SysYLexer(CharStreams.fromFileName(args[0]));
     SysYParser parser = new SysYParser(new CommonTokenStream(lexer));
-    LLVMIRGenerator llvmGen = new LLVMIRGenerator();
-    llvmGen.visit(parser.program());
+    LLVMIRGenerator llvmGen = new LLVMIRGenerator(parser.program());
     RISCVGenerator riscvGen = new RISCVGenerator(llvmGen.getMod());
-    riscvGen.translate();
     riscvGen.dump(args[1]);
   }
 }

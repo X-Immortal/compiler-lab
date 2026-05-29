@@ -3,7 +3,7 @@ package lab5.riscv.memory;
 import lab5.riscv.RISCVBuilder;
 import lab5.riscv.memory.allocator.RegAllocator;
 
-public abstract class Register extends Space {
+public abstract class Register implements Space {
   protected final RegInfo reg;
 
   public Register(RegInfo reg) {
