@@ -32,11 +32,13 @@ public class ConstantPropagationPass implements Pass {
       for (LLVMValueRef inst = LLVM.LLVMGetFirstInstruction(bb);
            inst != null;
            inst = LLVM.LLVMGetNextInstruction(inst)) {
-        DataFlowVal val = out.get(inst).get(inst);
-        if (val.getType() == DataFlowVal.CONST) {
-          LLVM.LLVMReplaceAllUsesWith(inst,
-              LLVM.LLVMConstInt(LLVM.LLVMTypeOf(inst), val.getConstVal(), 1));
-          instToDelete.add(inst);
+        if (LLVM.LLVMGetTypeKind(LLVM.LLVMTypeOf(inst)) != LLVM.LLVMVoidTypeKind) {
+          DataFlowVal val = out.get(inst).get(inst);
+          if (val.getType() == DataFlowVal.CONST) {
+            LLVM.LLVMReplaceAllUsesWith(inst,
+                LLVM.LLVMConstInt(LLVM.LLVMTypeOf(inst), val.getConstVal(), 1));
+            instToDelete.add(inst);
+          }
         }
       }
     }
