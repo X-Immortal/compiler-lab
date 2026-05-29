@@ -51,11 +51,11 @@ public class CFG {
   }
 
   public Collection<LLVMBasicBlockRef> getAllSuccessors(LLVMBasicBlockRef bb) {
-    return successors.get(bb);
+    return successors.getOrDefault(bb, Set.of());
   }
 
   public Collection<LLVMBasicBlockRef> getAllPredecessors(LLVMBasicBlockRef bb) {
-    return predecessors.get(bb);
+    return predecessors.getOrDefault(bb, Set.of());
   }
 
   public LLVMModuleRef getMod() {
