@@ -1,18 +1,16 @@
 package lab6.pass;
 
-import com.google.common.collect.HashMultimap;
-import com.google.common.collect.Multimap;
 import org.bytedeco.llvm.LLVM.LLVMBasicBlockRef;
 import org.bytedeco.llvm.LLVM.LLVMModuleRef;
 import org.bytedeco.llvm.LLVM.LLVMValueRef;
 import org.bytedeco.llvm.global.LLVM;
 
-import java.util.Collection;
+import java.util.*;
 
 public class CFG {
   private final LLVMModuleRef mod;
-  private final Multimap<LLVMBasicBlockRef, LLVMBasicBlockRef> successors = HashMultimap.create();
-  private final Multimap<LLVMBasicBlockRef, LLVMBasicBlockRef> predecessors = HashMultimap.create();
+  private final Map<LLVMBasicBlockRef, Set<LLVMBasicBlockRef>> successors = new HashMap<>();
+  private final Map<LLVMBasicBlockRef, Set<LLVMBasicBlockRef>> predecessors = new HashMap<>();
 
   public CFG(LLVMModuleRef mod) {
     this.mod = mod;
@@ -41,13 +39,15 @@ public class CFG {
   }
 
   public void link(LLVMBasicBlockRef begin, LLVMBasicBlockRef end) {
-    successors.put(begin, end);
-    predecessors.put(end, begin);
+    successors.putIfAbsent(begin, new HashSet<>());
+    successors.get(begin).add(end);
+    predecessors.putIfAbsent(end, new HashSet<>());
+    predecessors.get(end).add(begin);
   }
 
   public void remove(LLVMBasicBlockRef begin, LLVMBasicBlockRef end) {
-    successors.remove(begin, end);
-    predecessors.remove(end, begin);
+    successors.get(begin).remove(end);
+    predecessors.get(end).remove(begin);
   }
 
   public Collection<LLVMBasicBlockRef> getAllSuccessors(LLVMBasicBlockRef bb) {
