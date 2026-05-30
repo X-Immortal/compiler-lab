@@ -21,7 +21,7 @@ public class DeadCodePass implements Pass {
     trySimplifyBr();
     reduceUnreachableBasicBlock();
     mergeBr();
-//    fixCondBr();
+    fixCondBr();
 //    mergeBasicBlock();
     return changed;
   }
