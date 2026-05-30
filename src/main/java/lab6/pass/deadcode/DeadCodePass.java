@@ -18,7 +18,7 @@ public class DeadCodePass implements Pass {
     init();
     reduceUnreachableBasicBlock();
     mergeBr();
-//    mergeBasicBlock();
+    mergeBasicBlock();
   }
 
   private void init() {
