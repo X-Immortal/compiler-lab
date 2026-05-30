@@ -138,9 +138,13 @@ public class DeadCodePass implements Pass {
   private void moveInstructions(LLVMBasicBlockRef dest, LLVMBasicBlockRef src) {
     LLVMBuilderRef builder = LLVM.LLVMCreateBuilder();
     LLVM.LLVMPositionBuilderAtEnd(builder, dest);
+    List<LLVMValueRef> instToMove = new ArrayList<>();
     for (LLVMValueRef inst = LLVM.LLVMGetFirstInstruction(src);
          inst != null;
          inst = LLVM.LLVMGetNextInstruction(inst)) {
+      instToMove.add(inst);
+    }
+    for (LLVMValueRef inst : instToMove) {
       LLVM.LLVMInstructionRemoveFromParent(inst);
       LLVM.LLVMInsertIntoBuilder(builder, inst);
     }
@@ -154,5 +158,4 @@ public class DeadCodePass implements Pass {
     LLVM.LLVMDisposeBuilder(builder);
     LLVM.LLVMInstructionEraseFromParent(br);
   }
-
 }
