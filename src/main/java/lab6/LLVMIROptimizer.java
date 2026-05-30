@@ -1,6 +1,7 @@
 package lab6;
 
 import lab6.pass.CFG;
+import lab6.pass.Pass;
 import lab6.pass.constprop.ConstantPropagationPass;
 import lab6.pass.deadcode.DeadCodePass;
 import lab6.pass.unusedvar.UnusedVariablePass;
@@ -25,28 +26,28 @@ public class LLVMIROptimizer {
   }
 
   private void optimize() {
-//    Pass[] passes = {
-//        new ConstantPropagationPass(),
-//        new UnusedVariablePass(),
-//        new DeadCodePass(),
-//    };
+    Pass[] passes = {
+        new ConstantPropagationPass(),
+        new UnusedVariablePass(),
+        new DeadCodePass(),
+    };
 //    for (int i = 0; i < 2; i++) {
 //      for (Pass pass : passes) {
 //        pass.accept(cfg);
 //      }
 //    }
-    new ConstantPropagationPass().accept(cfg);
-    new UnusedVariablePass().accept(cfg);
-    new DeadCodePass().accept(cfg);
-    new ConstantPropagationPass().accept(cfg);
+//    new ConstantPropagationPass().accept(cfg);
 //    new UnusedVariablePass().accept(cfg);
-//    while (true) {
-//      boolean changed = false;
-//      for (Pass pass : passes) {
-//        changed |= pass.accept(cfg);
-//      }
-//      if (!changed) break;
-////      break;
-//    }
+//    new DeadCodePass().accept(cfg);
+//    new ConstantPropagationPass().accept(cfg);
+//    new UnusedVariablePass().accept(cfg);
+    while (true) {
+      boolean changed = false;
+      for (Pass pass : passes) {
+        changed |= pass.accept(cfg);
+      }
+      if (!changed) break;
+//      break;
+    }
   }
 }
