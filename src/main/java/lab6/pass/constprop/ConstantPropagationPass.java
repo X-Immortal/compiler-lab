@@ -24,9 +24,9 @@ public class ConstantPropagationPass implements Pass {
     analyzeDataFlow();
     if (first) {
       first = false;
-      return false;
-    } else {
       return reduceConst();
+    } else {
+      return false;
     }
   }
 
