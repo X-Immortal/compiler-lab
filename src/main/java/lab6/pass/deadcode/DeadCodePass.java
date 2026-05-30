@@ -17,7 +17,7 @@ public class DeadCodePass implements Pass {
     this.cfg = cfg;
     init();
     reduceUnreachableBasicBlock();
-//    mergeBr();
+    mergeBr();
   }
 
   private void init() {
@@ -86,6 +86,7 @@ public class DeadCodePass implements Pass {
         LLVMBuilderRef builder = LLVM.LLVMCreateBuilder();
         LLVM.LLVMPositionBuilderAtEnd(builder, prevBB);
         if (LLVM.LLVMGetNumOperands(oldBr) == 1) {
+          LLVM.LLVMInstructionEraseFromParent(br);
           LLVM.LLVMInsertIntoBuilder(builder, br);
         } else {
           LLVMValueRef cond = LLVM.LLVMGetOperand(oldBr, 0);
