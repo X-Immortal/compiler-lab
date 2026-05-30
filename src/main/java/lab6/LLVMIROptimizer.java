@@ -36,18 +36,18 @@ public class LLVMIROptimizer {
 //        pass.accept(cfg);
 //      }
 //    }
-    new ConstantPropagationPass().accept(cfg);
-    new UnusedVariablePass().accept(cfg);
-    new DeadCodePass().accept(cfg);
-    new ConstantPropagationPass().accept(cfg);
+//    new ConstantPropagationPass().accept(cfg);
 //    new UnusedVariablePass().accept(cfg);
-//    while (true) {
-//      boolean changed = false;
-//      for (Pass pass : passes) {
-//        changed |= pass.accept(cfg);
-//      }
-//      if (!changed) break;
-////      break;
-//    }
+//    new DeadCodePass().accept(cfg);
+//    new ConstantPropagationPass().accept(cfg);
+//    new UnusedVariablePass().accept(cfg);
+    while (true) {
+      boolean changed = false;
+      for (Pass pass : passes) {
+        changed |= pass.accept(cfg);
+      }
+      if (!changed) break;
+//      break;
+    }
   }
 }
