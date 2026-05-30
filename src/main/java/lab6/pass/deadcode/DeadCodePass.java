@@ -98,12 +98,12 @@ public class DeadCodePass implements Pass {
           }
         }
         LLVM.LLVMInstructionEraseFromParent(oldBr);
-        LLVM.LLVMRemoveBasicBlockFromParent(bb);
         LLVM.LLVMDisposeBuilder(builder);
         cfg.remove(prevBB, bb);
         cfg.remove(bb, nextBB);
         cfg.link(prevBB, nextBB);
       }
+      LLVM.LLVMRemoveBasicBlockFromParent(bb);
     }
   }
 
