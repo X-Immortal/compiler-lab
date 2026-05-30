@@ -3,6 +3,7 @@ package lab6;
 import lab6.pass.CFG;
 import lab6.pass.Pass;
 import lab6.pass.constprop.ConstantPropagationPass;
+import lab6.pass.unusedvar.UnusedVariablePass;
 import org.bytedeco.llvm.LLVM.LLVMModuleRef;
 import org.llvm4j.llvm4j.Module;
 import org.llvm4j.optional.Option;
@@ -24,7 +25,10 @@ public class LLVMIROptimizer {
   }
 
   private void optimize() {
-    Pass[] passes = { new ConstantPropagationPass() };
+    Pass[] passes = {
+        new ConstantPropagationPass(),
+        new UnusedVariablePass(),
+    };
     for (Pass pass : passes) {
       pass.accept(cfg);
     }
