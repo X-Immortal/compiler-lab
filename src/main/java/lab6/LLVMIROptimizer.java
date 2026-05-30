@@ -34,7 +34,7 @@ public class LLVMIROptimizer {
     while (true) {
       boolean changed = false;
       for (Pass pass : passes) {
-        changed |= pass.accept(cfg);
+        changed |= pass.accept(new CFG(mod));
       }
       if (!changed) break;
 //      break;
