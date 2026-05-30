@@ -31,13 +31,18 @@ public class LLVMIROptimizer {
         new DeadCodePass(),
         new UnusedVariablePass(),
     };
-    while (true) {
-      boolean changed = false;
+    for (int i = 0; i < 2; i++) {
       for (Pass pass : passes) {
-        changed |= pass.accept(cfg);
+        pass.accept(cfg);
       }
-      if (!changed) break;
-//      break;
     }
+//    while (true) {
+//      boolean changed = false;
+//      for (Pass pass : passes) {
+//        changed |= pass.accept(cfg);
+//      }
+//      if (!changed) break;
+////      break;
+//    }
   }
 }
