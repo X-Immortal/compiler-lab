@@ -115,9 +115,8 @@ public class DeadCodePass implements Pass {
         if (cfg.getAllPredecessors(bb).size() == 1) {
           cfg.removeBasicBlock(bb);
           LLVM.LLVMDeleteBasicBlock(bb);
-        } else {
-          continue;
         }
+        continue;
       }
       for (LLVMBasicBlockRef prevBB : cfg.getAllPredecessors(bb)) {
         LLVMValueRef oldBr = LLVM.LLVMGetBasicBlockTerminator(prevBB);
