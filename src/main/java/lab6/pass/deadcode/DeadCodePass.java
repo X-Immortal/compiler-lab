@@ -19,10 +19,10 @@ public class DeadCodePass implements Pass {
     clear();
     fixCondBr();
     trySimplifyBr();
-    reduceUnreachableBasicBlock();
-    mergeBr();
-    fixCondBr();
-    mergeBasicBlock();
+//    reduceUnreachableBasicBlock();
+//    mergeBr();
+//    fixCondBr();
+//    mergeBasicBlock();
     return changed;
   }
 
