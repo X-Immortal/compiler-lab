@@ -10,8 +10,6 @@ import org.bytedeco.llvm.global.LLVM;
 import java.util.*;
 
 public class DeadCodePass implements Pass {
-  private final Set<LLVMBasicBlockRef> visitedBB = new HashSet<>();
-  private final Map<LLVMValueRef, LLVMBasicBlockRef> brTarget = new HashMap<>();
   private CFG cfg;
 
   @Override
