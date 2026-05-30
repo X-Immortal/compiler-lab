@@ -17,7 +17,7 @@ public class DeadCodePass implements Pass {
   public boolean accept(CFG cfg) {
     this.cfg = cfg;
     clear();
-    init();
+    trySimplifyBr();
     reduceUnreachableBasicBlock();
     mergeBr();
     mergeBasicBlock();
@@ -28,7 +28,7 @@ public class DeadCodePass implements Pass {
     changed = false;
   }
 
-  private void init() {
+  private void trySimplifyBr() {
     LLVMValueRef main = LLVM.LLVMGetFirstFunction(cfg.getMod());
     for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(main);
          bb != null;
@@ -124,11 +124,20 @@ public class DeadCodePass implements Pass {
          bb != null;
          bb = LLVM.LLVMGetNextBasicBlock(bb)) {
       LLVMValueRef inst = LLVM.LLVMGetBasicBlockTerminator(bb);
-      if (LLVM.LLVMGetInstructionOpcode(inst) == LLVM.LLVMBr &&
-          LLVM.LLVMGetNumOperands(inst) == 1) {
-        LLVMBasicBlockRef nextBB = LLVM.LLVMGetSuccessor(inst, 0);
-        if (cfg.getAllPredecessors(nextBB).size() == 1) {
-          brToDelete.add(inst);
+      if (LLVM.LLVMGetInstructionOpcode(inst) == LLVM.LLVMBr) {
+        if (LLVM.LLVMGetNumOperands(inst) != 1) {
+          LLVMBasicBlockRef trueBB = LLVM.LLVMGetSuccessor(inst, 0);
+          LLVMBasicBlockRef falseBB = LLVM.LLVMGetSuccessor(inst, 1);
+          if (trueBB.equals(falseBB)) {
+            updateBr(inst, trueBB);
+            inst = LLVM.LLVMGetBasicBlockTerminator(bb);
+          }
+        }
+        if (LLVM.LLVMGetNumOperands(inst) == 1) {
+          LLVMBasicBlockRef nextBB = LLVM.LLVMGetSuccessor(inst, 0);
+          if (cfg.getAllPredecessors(nextBB).size() == 1) {
+            brToDelete.add(inst);
+          }
         }
       }
     }
