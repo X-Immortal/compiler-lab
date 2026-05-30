@@ -7,17 +7,19 @@ import org.bytedeco.llvm.LLVM.LLVMBuilderRef;
 import org.bytedeco.llvm.LLVM.LLVMValueRef;
 import org.bytedeco.llvm.global.LLVM;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 public class DeadCodePass implements Pass {
+  private final Set<LLVMBasicBlockRef> visitedBB = new HashSet<>();
+  private final Map<LLVMValueRef, LLVMBasicBlockRef> brTarget = new HashMap<>();
   private CFG cfg;
 
   @Override
   public void accept(CFG cfg) {
     this.cfg = cfg;
     init();
-    reduceBasicBlock();
+    reduceUnreachableBasicBlock();
+    mergeBr();
   }
 
   private void init() {
@@ -46,7 +48,7 @@ public class DeadCodePass implements Pass {
     }
   }
 
-  private void reduceBasicBlock() {
+  private void reduceUnreachableBasicBlock() {
     LLVMValueRef main = LLVM.LLVMGetFirstFunction(cfg.getMod());
     while (true) {
       List<LLVMBasicBlockRef> bbToDelete = new ArrayList<>();
@@ -64,6 +66,46 @@ public class DeadCodePass implements Pass {
     }
   }
 
+  private void mergeBr() {
+    LLVMValueRef main = LLVM.LLVMGetFirstFunction(cfg.getMod());
+    Set<LLVMBasicBlockRef> singleBrBB = new HashSet<>();
+    for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(main);
+         bb != null;
+         bb = LLVM.LLVMGetNextBasicBlock(bb)) {
+      LLVMValueRef inst = LLVM.LLVMGetFirstInstruction(bb);
+      if (LLVM.LLVMGetInstructionOpcode(inst) == LLVM.LLVMBr &&
+          LLVM.LLVMGetNumOperands(inst) == 1) {
+        singleBrBB.add(bb);
+      }
+    }
+
+    for (LLVMBasicBlockRef bb : singleBrBB) {
+      LLVMValueRef br = LLVM.LLVMGetFirstInstruction(bb);
+      LLVMBasicBlockRef nextBB = LLVM.LLVMValueAsBasicBlock(LLVM.LLVMGetOperand(br, 0));
+      for (LLVMBasicBlockRef prevBB : cfg.getAllPredecessors(bb)) {
+        LLVMValueRef oldBr = LLVM.LLVMGetBasicBlockTerminator(prevBB);
+        LLVMBuilderRef builder = LLVM.LLVMCreateBuilder();
+        LLVM.LLVMPositionBuilderAtEnd(builder, prevBB);
+        if (LLVM.LLVMGetNumOperands(oldBr) == 1) {
+          LLVM.LLVMInsertIntoBuilder(builder, br);
+        } else {
+          LLVMValueRef cond = LLVM.LLVMGetOperand(oldBr, 0);
+          LLVMBasicBlockRef trueBB = LLVM.LLVMGetSuccessor(oldBr, 0);
+          LLVMBasicBlockRef falseBB = LLVM.LLVMGetSuccessor(oldBr, 1);
+          if (trueBB.equals(bb)) {
+            LLVM.LLVMBuildCondBr(builder, cond, nextBB, falseBB);
+          } else {
+            LLVM.LLVMBuildCondBr(builder, cond, trueBB, nextBB);
+          }
+        }
+        LLVM.LLVMInstructionEraseFromParent(oldBr);
+        LLVM.LLVMDisposeBuilder(builder);
+        cfg.remove(prevBB, bb);
+        cfg.link(prevBB, nextBB);
+      }
+    }
+  }
+
   private void updateBr(LLVMValueRef br, LLVMBasicBlockRef bb) {
     LLVMBuilderRef builder = LLVM.LLVMCreateBuilder();
     LLVM.LLVMPositionBuilderBefore(builder, br);
@@ -71,4 +113,5 @@ public class DeadCodePass implements Pass {
     LLVM.LLVMDisposeBuilder(builder);
     LLVM.LLVMInstructionEraseFromParent(br);
   }
+
 }
