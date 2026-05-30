@@ -59,19 +59,22 @@ public class CFG {
   }
 
   public void removeBasicBlock(LLVMBasicBlockRef bb) {
-    Set<LLVMBasicBlockRef> sucs = successors.remove(bb);
+    Set<LLVMBasicBlockRef> sucs = successors.get(bb);
     if (sucs != null) {
       for (LLVMBasicBlockRef suc : sucs) {
         predecessors.get(suc).remove(bb);
       }
     }
 
-    Set<LLVMBasicBlockRef> pres = predecessors.remove(bb);
+    Set<LLVMBasicBlockRef> pres = predecessors.get(bb);
     if (pres != null) {
       for (LLVMBasicBlockRef pre : pres) {
         successors.get(pre).remove(bb);
       }
     }
+
+    successors.remove(bb);
+    predecessors.remove(bb);
   }
 
   public LLVMModuleRef getMod() {
