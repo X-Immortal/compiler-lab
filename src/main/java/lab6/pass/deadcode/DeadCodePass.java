@@ -87,6 +87,7 @@ public class DeadCodePass implements Pass {
       }
     }
 
+    boolean changed = false;
     for (LLVMBasicBlockRef bb : singleBrBB) {
       LLVMValueRef br = LLVM.LLVMGetFirstInstruction(bb);
       LLVMBasicBlockRef nextBB = LLVM.LLVMGetSuccessor(br, 0);
@@ -114,10 +115,11 @@ public class DeadCodePass implements Pass {
       if (!bb.equals(entryBB) || cfg.getAllPredecessors(nextBB).size() == 1) {
         cfg.removeBasicBlock(bb);
         LLVM.LLVMDeleteBasicBlock(bb);
+        changed = true;
       }
     }
 
-    if (!singleBrBB.isEmpty())  changed = true;
+    if (changed)  this.changed = true;
   }
 
   private void mergeBasicBlock() {
