@@ -36,8 +36,8 @@ public class LLVMIROptimizer {
       for (Pass pass : passes) {
         changed |= pass.accept(cfg);
       }
-//      if (!changed) break;
-      break;
+      if (!changed) break;
+//      break;
     }
   }
 }
