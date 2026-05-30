@@ -18,6 +18,7 @@ public class DeadCodePass implements Pass {
     init();
     reduceUnreachableBasicBlock();
     mergeBr();
+    mergeBasicBlock();
   }
 
   private void init() {
@@ -79,14 +80,14 @@ public class DeadCodePass implements Pass {
 
     for (LLVMBasicBlockRef bb : singleBrBB) {
       LLVMValueRef br = LLVM.LLVMGetFirstInstruction(bb);
-      LLVMBasicBlockRef nextBB = LLVM.LLVMValueAsBasicBlock(LLVM.LLVMGetOperand(br, 0));
-      Set<LLVMBasicBlockRef> pres = Set.copyOf(cfg.getAllPredecessors(bb));
-      for (LLVMBasicBlockRef prevBB : pres) {
+      LLVMBasicBlockRef nextBB = LLVM.LLVMGetSuccessor(br, 0);
+      for (LLVMBasicBlockRef prevBB : cfg.getAllPredecessors(bb)) {
         LLVMValueRef oldBr = LLVM.LLVMGetBasicBlockTerminator(prevBB);
         LLVMBuilderRef builder = LLVM.LLVMCreateBuilder();
         LLVM.LLVMPositionBuilderAtEnd(builder, prevBB);
         if (LLVM.LLVMGetNumOperands(oldBr) == 1) {
-          LLVM.LLVMBuildBr(builder, nextBB);
+          LLVM.LLVMInstructionRemoveFromParent(br);
+          LLVM.LLVMInsertIntoBuilder(builder, br);
         } else {
           LLVMValueRef cond = LLVM.LLVMGetOperand(oldBr, 0);
           LLVMBasicBlockRef trueBB = LLVM.LLVMGetSuccessor(oldBr, 0);
@@ -102,8 +103,49 @@ public class DeadCodePass implements Pass {
         cfg.link(prevBB, nextBB);
       }
       cfg.removeBasicBlock(bb);
-      LLVM.LLVMRemoveBasicBlockFromParent(bb);
+      LLVM.LLVMDeleteBasicBlock(bb);
     }
+  }
+
+  private void mergeBasicBlock() {
+    LLVMValueRef main = LLVM.LLVMGetFirstFunction(cfg.getMod());
+    Set<LLVMValueRef> brToDelete = new HashSet<>();
+    for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(main);
+         bb != null;
+         bb = LLVM.LLVMGetNextBasicBlock(bb)) {
+      LLVMValueRef inst = LLVM.LLVMGetBasicBlockTerminator(bb);
+      if (LLVM.LLVMGetInstructionOpcode(inst) == LLVM.LLVMBr &&
+          LLVM.LLVMGetNumOperands(inst) == 1) {
+        LLVMBasicBlockRef nextBB = LLVM.LLVMGetSuccessor(inst, 0);
+        if (cfg.getAllPredecessors(nextBB).size() == 1) {
+          brToDelete.add(inst);
+        }
+      }
+    }
+
+    for (LLVMValueRef br : brToDelete) {
+      LLVMBasicBlockRef nextBB = LLVM.LLVMGetSuccessor(br, 0);
+      LLVMBasicBlockRef bb = LLVM.LLVMGetInstructionParent(br);
+      LLVM.LLVMInstructionEraseFromParent(br);
+      moveInstructions(bb, nextBB);
+      for (LLVMBasicBlockRef suc : cfg.getAllSuccessors(nextBB)) {
+        cfg.link(bb, suc);
+      }
+      cfg.removeBasicBlock(nextBB);
+      LLVM.LLVMDeleteBasicBlock(nextBB);
+    }
+  }
+
+  private void moveInstructions(LLVMBasicBlockRef dest, LLVMBasicBlockRef src) {
+    LLVMBuilderRef builder = LLVM.LLVMCreateBuilder();
+    LLVM.LLVMPositionBuilderAtEnd(builder, dest);
+    for (LLVMValueRef inst = LLVM.LLVMGetFirstInstruction(src);
+         inst != null;
+         inst = LLVM.LLVMGetNextInstruction(inst)) {
+      LLVM.LLVMInstructionRemoveFromParent(inst);
+      LLVM.LLVMInsertIntoBuilder(builder, inst);
+    }
+    LLVM.LLVMDisposeBuilder(builder);
   }
 
   private void updateBr(LLVMValueRef br, LLVMBasicBlockRef bb) {
