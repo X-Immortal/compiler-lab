@@ -13,11 +13,11 @@ import java.io.File;
 
 public class LLVMIROptimizer {
   private final LLVMModuleRef mod;
-  private final CFG cfg;
+//  private final CFG cfg;
 
   public LLVMIROptimizer(Module mod) {
     this.mod = mod.getRef();
-    cfg = new CFG(this.mod);
+//    cfg = new CFG(this.mod);
     optimize();
   }
 
