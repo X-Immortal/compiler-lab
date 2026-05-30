@@ -86,8 +86,7 @@ public class DeadCodePass implements Pass {
         LLVMBuilderRef builder = LLVM.LLVMCreateBuilder();
         LLVM.LLVMPositionBuilderAtEnd(builder, prevBB);
         if (LLVM.LLVMGetNumOperands(oldBr) == 1) {
-          LLVM.LLVMInstructionRemoveFromParent(br);
-          LLVM.LLVMInsertIntoBuilder(builder, br);
+          LLVM.LLVMBuildBr(builder, nextBB);
         } else {
           LLVMValueRef cond = LLVM.LLVMGetOperand(oldBr, 0);
           LLVMBasicBlockRef trueBB = LLVM.LLVMGetSuccessor(oldBr, 0);
@@ -103,7 +102,8 @@ public class DeadCodePass implements Pass {
         cfg.link(prevBB, nextBB);
       }
       cfg.removeBasicBlock(bb);
-      LLVM.LLVMRemoveBasicBlockFromParent(bb);
+//      LLVM.LLVMRemoveBasicBlockFromParent(bb);
+      LLVM.LLVMDeleteBasicBlock(bb);
     }
   }
 
