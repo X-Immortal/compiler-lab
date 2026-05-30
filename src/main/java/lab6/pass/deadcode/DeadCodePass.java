@@ -17,7 +17,7 @@ public class DeadCodePass implements Pass {
     this.cfg = cfg;
     init();
     reduceUnreachableBasicBlock();
-//    mergeBr();
+    mergeBr();
   }
 
   private void init() {
