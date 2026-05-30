@@ -16,18 +16,23 @@ public class UnusedVariablePass implements Pass {
   private CFG cfg;
 
   @Override
-  public void accept(CFG cfg) {
+  public boolean accept(CFG cfg) {
     this.cfg = cfg;
+    clear();
     init();
     analyze();
-    reduceUnusedVar();
+    return reduceUnusedVar();
   }
 
+  private void clear() {
+    unusedVarDef.clear();
+  }
 
-  private void reduceUnusedVar() {
+  private boolean reduceUnusedVar() {
     unusedVarDef.values().forEach(
         list -> list.forEach(LLVM::LLVMInstructionEraseFromParent)
     );
+    return unusedVarDef.isEmpty();
   }
 
   private void init() {

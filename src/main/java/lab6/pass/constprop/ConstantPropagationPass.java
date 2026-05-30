@@ -16,14 +16,22 @@ public class ConstantPropagationPass implements Pass {
   private CFG cfg;
 
   @Override
-  public void accept(CFG cfg) {
+  public boolean accept(CFG cfg) {
     this.cfg = cfg;
+    clear();
     init();
     analyzeDataFlow();
-    reduceConst();
+    return reduceConst();
   }
 
-  private void reduceConst() {
+  private void clear() {
+    in.clear();
+    out.clear();
+    globalVars.clear();
+    worklist.clear();
+  }
+
+  private boolean reduceConst() {
     LLVMValueRef main = LLVM.LLVMGetFirstFunction(cfg.getMod());
     List<LLVMValueRef> instToDelete = new ArrayList<>();
     for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(main);
@@ -44,6 +52,7 @@ public class ConstantPropagationPass implements Pass {
     }
 
     instToDelete.forEach(LLVM::LLVMInstructionEraseFromParent);
+    return instToDelete.isEmpty();
   }
 
   private void init() {

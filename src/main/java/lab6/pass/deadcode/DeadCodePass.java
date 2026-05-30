@@ -11,14 +11,21 @@ import java.util.*;
 
 public class DeadCodePass implements Pass {
   private CFG cfg;
+  private boolean changed = false;
 
   @Override
-  public void accept(CFG cfg) {
+  public boolean accept(CFG cfg) {
     this.cfg = cfg;
+    clear();
     init();
     reduceUnreachableBasicBlock();
     mergeBr();
     mergeBasicBlock();
+    return changed;
+  }
+
+  private void clear() {
+    changed = false;
   }
 
   private void init() {
@@ -42,6 +49,7 @@ public class DeadCodePass implements Pass {
             updateBr(inst, falseBB);
             cfg.remove(brBB, trueBB);
           }
+          changed = true;
         }
       }
     }
@@ -61,7 +69,8 @@ public class DeadCodePass implements Pass {
         }
       }
       if (bbToDelete.isEmpty()) break;
-      bbToDelete.forEach(LLVM::LLVMRemoveBasicBlockFromParent);
+      bbToDelete.forEach(LLVM::LLVMDeleteBasicBlock);
+      changed = true;
     }
   }
 
@@ -104,6 +113,8 @@ public class DeadCodePass implements Pass {
       cfg.removeBasicBlock(bb);
       LLVM.LLVMDeleteBasicBlock(bb);
     }
+
+    if (!singleBrBB.isEmpty())  changed = true;
   }
 
   private void mergeBasicBlock() {
@@ -133,6 +144,8 @@ public class DeadCodePass implements Pass {
       cfg.removeBasicBlock(nextBB);
       LLVM.LLVMDeleteBasicBlock(nextBB);
     }
+
+    if (!brToDelete.isEmpty())  changed = true;
   }
 
   private void moveInstructions(LLVMBasicBlockRef dest, LLVMBasicBlockRef src) {
