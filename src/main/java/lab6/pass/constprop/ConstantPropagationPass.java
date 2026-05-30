@@ -109,7 +109,7 @@ public class ConstantPropagationPass implements Pass {
   private Collection<LLVMValueRef> getPredecessors(LLVMValueRef inst) {
     LLVMValueRef prev = LLVM.LLVMGetPreviousInstruction(inst);
     if (prev == null) {
-      Collection<LLVMBasicBlockRef> preBBs = cfg.getAllPredecessors(LLVM.LLVMGetInstructionParent(inst));
+      Set<LLVMBasicBlockRef> preBBs = cfg.getAllPredecessors(LLVM.LLVMGetInstructionParent(inst));
       ArrayList<LLVMValueRef> res = new ArrayList<>();
       for (LLVMBasicBlockRef preBB : preBBs) {
         res.add(LLVM.LLVMGetBasicBlockTerminator(preBB));
@@ -182,7 +182,7 @@ public class ConstantPropagationPass implements Pass {
   private Collection<LLVMValueRef> getAllSuccessors(LLVMValueRef inst) {
     LLVMValueRef next = LLVM.LLVMGetNextInstruction(inst);
     if (next == null) {
-      Collection<LLVMBasicBlockRef> nextBBs = cfg.getAllSuccessors(LLVM.LLVMGetInstructionParent(inst));
+      Set<LLVMBasicBlockRef> nextBBs = cfg.getAllSuccessors(LLVM.LLVMGetInstructionParent(inst));
       ArrayList<LLVMValueRef> res = new ArrayList<>();
       for (LLVMBasicBlockRef preBB : nextBBs) {
         res.add(LLVM.LLVMGetFirstInstruction(preBB));

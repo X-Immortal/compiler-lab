@@ -50,11 +50,11 @@ public class CFG {
     predecessors.get(end).remove(begin);
   }
 
-  public Collection<LLVMBasicBlockRef> getAllSuccessors(LLVMBasicBlockRef bb) {
+  public Set<LLVMBasicBlockRef> getAllSuccessors(LLVMBasicBlockRef bb) {
     return successors.getOrDefault(bb, Set.of());
   }
 
-  public Collection<LLVMBasicBlockRef> getAllPredecessors(LLVMBasicBlockRef bb) {
+  public Set<LLVMBasicBlockRef> getAllPredecessors(LLVMBasicBlockRef bb) {
     return predecessors.getOrDefault(bb, Set.of());
   }
 

@@ -82,7 +82,8 @@ public class DeadCodePass implements Pass {
     for (LLVMBasicBlockRef bb : singleBrBB) {
       LLVMValueRef br = LLVM.LLVMGetFirstInstruction(bb);
       LLVMBasicBlockRef nextBB = LLVM.LLVMValueAsBasicBlock(LLVM.LLVMGetOperand(br, 0));
-      for (LLVMBasicBlockRef prevBB : cfg.getAllPredecessors(bb)) {
+      Set<LLVMBasicBlockRef> pres = Set.copyOf(cfg.getAllPredecessors(bb));
+      for (LLVMBasicBlockRef prevBB : pres) {
         LLVMValueRef oldBr = LLVM.LLVMGetBasicBlockTerminator(prevBB);
         LLVMBuilderRef builder = LLVM.LLVMCreateBuilder();
         LLVM.LLVMPositionBuilderAtEnd(builder, prevBB);
