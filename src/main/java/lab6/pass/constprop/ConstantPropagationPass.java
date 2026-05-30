@@ -103,7 +103,7 @@ public class ConstantPropagationPass implements Pass {
   private void analyzeDataFlow() {
     while (!worklist.isEmpty()) {
       LLVMValueRef inst = worklist.poll();
-      Map<LLVMValueRef, DataFlowVal> oldOut = out.remove(inst);
+      Map<LLVMValueRef, DataFlowVal> oldOut = out.get(inst);
 
       Map<LLVMValueRef, List<DataFlowVal>> outs = new HashMap<>();
       for (LLVMValueRef prev : getPredecessors(inst)) {
