@@ -22,12 +22,12 @@ public class ConstantPropagationPass implements Pass {
     clear();
     init();
     analyzeDataFlow();
-    if (first) {
-      first = false;
+//    if (first) {
+//      first = false;
       return reduceConst();
-    } else {
-      return false;
-    }
+//    } else {
+//      return false;
+//    }
   }
 
   private void clear() {
