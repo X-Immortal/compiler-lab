@@ -32,7 +32,7 @@ public class UnusedVariablePass implements Pass {
     unusedVarDef.values().forEach(
         list -> list.forEach(LLVM::LLVMInstructionEraseFromParent)
     );
-    return unusedVarDef.isEmpty();
+    return !unusedVarDef.isEmpty();
   }
 
   private void init() {

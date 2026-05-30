@@ -52,7 +52,7 @@ public class ConstantPropagationPass implements Pass {
     }
 
     instToDelete.forEach(LLVM::LLVMInstructionEraseFromParent);
-    return instToDelete.isEmpty();
+    return !instToDelete.isEmpty();
   }
 
   private void init() {
