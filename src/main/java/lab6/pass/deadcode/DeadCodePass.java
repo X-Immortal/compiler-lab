@@ -104,7 +104,6 @@ public class DeadCodePass implements Pass {
       }
       cfg.removeBasicBlock(bb);
       LLVM.LLVMRemoveBasicBlockFromParent(bb);
-      LLVM.LLVMDeleteBasicBlock(bb);
     }
   }
 
