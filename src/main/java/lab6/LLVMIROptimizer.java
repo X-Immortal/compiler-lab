@@ -39,8 +39,8 @@ public class LLVMIROptimizer {
     new ConstantPropagationPass().accept(cfg);
     new UnusedVariablePass().accept(cfg);
     new DeadCodePass().accept(cfg);
-    new ConstantPropagationPass().accept(cfg);
-    new UnusedVariablePass().accept(cfg);
+//    new ConstantPropagationPass().accept(cfg);
+//    new UnusedVariablePass().accept(cfg);
 //    while (true) {
 //      boolean changed = false;
 //      for (Pass pass : passes) {

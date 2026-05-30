@@ -14,6 +14,7 @@ public class ConstantPropagationPass implements Pass {
   private final Map<LLVMValueRef, DataFlowVal> globalVars = new HashMap<>();
   private final Queue<LLVMValueRef> worklist = new ArrayDeque<>();
   private CFG cfg;
+  private static boolean first = true;
 
   @Override
   public boolean accept(CFG cfg) {
@@ -21,7 +22,12 @@ public class ConstantPropagationPass implements Pass {
     clear();
     init();
     analyzeDataFlow();
-    return reduceConst();
+    if (first) {
+      first = false;
+      return false;
+    } else {
+      return reduceConst();
+    }
   }
 
   private void clear() {
