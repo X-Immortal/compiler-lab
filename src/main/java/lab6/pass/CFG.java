@@ -24,15 +24,10 @@ public class CFG {
          bb = LLVM.LLVMGetNextBasicBlock(bb)) {
       LLVMValueRef inst = LLVM.LLVMGetBasicBlockTerminator(bb);
       if (LLVM.LLVMGetInstructionOpcode(inst) == LLVM.LLVMBr) {
-        if (LLVM.LLVMGetNumOperands(inst) == 1) {
-          LLVMValueRef label = LLVM.LLVMGetOperand(inst, 0);
-          LLVMBasicBlockRef nextBb = LLVM.LLVMValueAsBasicBlock(label);
-          link(bb, nextBb);
-        } else {
-          LLVMBasicBlockRef trueBb = LLVM.LLVMGetSuccessor(inst, 0);
-          LLVMBasicBlockRef falseBb = LLVM.LLVMGetSuccessor(inst, 1);
-          link(bb, trueBb);
-          link(bb, falseBb);
+        int n = LLVM.LLVMGetNumSuccessors(inst);
+        for (int i = 0; i < n; i++) {
+          LLVMBasicBlockRef next = LLVM.LLVMGetSuccessor(inst, i);
+          link(bb, next);
         }
       }
     }
