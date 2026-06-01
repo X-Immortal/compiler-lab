@@ -11,7 +11,6 @@ import java.util.*;
 public class ConstantPropagationPass implements Pass {
   private final Map<LLVMValueRef, Map<LLVMValueRef, DataFlowVal>> in = new HashMap<>();
   private final Map<LLVMValueRef, Map<LLVMValueRef, DataFlowVal>> out = new HashMap<>();
-  private final Map<LLVMValueRef, DataFlowVal> globalVars = new HashMap<>();
   private final Queue<LLVMValueRef> worklist = new ArrayDeque<>();
   private CFG cfg;
 
@@ -27,7 +26,6 @@ public class ConstantPropagationPass implements Pass {
   private void clear() {
     in.clear();
     out.clear();
-    globalVars.clear();
     worklist.clear();
   }
 
@@ -56,46 +54,41 @@ public class ConstantPropagationPass implements Pass {
   }
 
   private void init() {
+    LLVMValueRef main = LLVM.LLVMGetFirstFunction(cfg.getMod());
+//    HashMap<LLVMValueRef, DataFlowVal> vars = new HashMap<>();
+//    LLVMValueRef first = null;
+//    for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(main);
+//          bb != null;
+//          bb = LLVM.LLVMGetNextBasicBlock(bb)) {
+//      for (LLVMValueRef inst = LLVM.LLVMGetFirstInstruction(bb);
+//            inst != null;
+//            inst = LLVM.LLVMGetNextInstruction(inst)) {
+//        first = first == null ? inst : first;
+//        in.put(inst, new HashMap<>());
+//        out.put(inst, new HashMap<>());
+//        worklist.offer(inst);
+//        if (LLVM.LLVMGetTypeKind(LLVM.LLVMTypeOf(inst)) != LLVM.LLVMVoidTypeKind) {
+//          vars.put(inst, DataFlowVal.getUndef());
+//        }
+//      }
+//    }
+
+    LLVMValueRef first = LLVM.LLVMGetFirstInstruction(LLVM.LLVMGetFirstBasicBlock(main));
+    Map<LLVMValueRef, DataFlowVal> firstMap = in.get(first);
     for (LLVMValueRef gVar = LLVM.LLVMGetFirstGlobal(cfg.getMod());
          gVar != null;
          gVar = LLVM.LLVMGetNextGlobal(gVar)) {
       LLVMValueRef initVal = LLVM.LLVMGetInitializer(gVar);
-      globalVars.put(gVar, DataFlowVal.getConst(initVal));
+      firstMap.put(gVar, DataFlowVal.getConst(initVal));
     }
 
-    LLVMValueRef main = LLVM.LLVMGetFirstFunction(cfg.getMod());
-    HashMap<LLVMValueRef, DataFlowVal> vars = new HashMap<>();
-    LLVMValueRef first = null;
-    for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(main);
-          bb != null;
-          bb = LLVM.LLVMGetNextBasicBlock(bb)) {
-      for (LLVMValueRef inst = LLVM.LLVMGetFirstInstruction(bb);
-            inst != null;
-            inst = LLVM.LLVMGetNextInstruction(inst)) {
-        first = first == null ? inst : first;
-        in.put(inst, new HashMap<>());
-        out.put(inst, new HashMap<>());
-        worklist.offer(inst);
-        if (LLVM.LLVMGetTypeKind(LLVM.LLVMTypeOf(inst)) != LLVM.LLVMVoidTypeKind) {
-          vars.put(inst, DataFlowVal.getUndef());
-        }
-//        else if (LLVM.LLVMGetInstructionOpcode(inst) == LLVM.LLVMStore) {
-//          LLVMValueRef var = LLVM.LLVMGetOperand(inst, 1);
-//          if (LLVM.LLVMIsAGlobalVariable(var) != null) {
-//            globalVars.put(var, DataFlowVal.getNAC());
-//          }
-//        }
-      }
-    }
-
-    in.get(first).putAll(globalVars);
-    in.forEach((var, vals) -> {
-      vals.putAll(vars);
-    });
-
-    out.forEach((var, vals) -> {
-      vals.putAll(vars);
-    });
+//    in.forEach((var, vals) -> {
+//      vals.putAll(vars);
+//    });
+//
+//    out.forEach((var, vals) -> {
+//      vals.putAll(vars);
+//    });
   }
 
   private void analyzeDataFlow() {
