@@ -223,8 +223,8 @@ public class ConstantPropagationPass implements Pass {
     }
 
     int opcode = LLVM.LLVMGetInstructionOpcode(inst);
-    int lhsVal = (int) lhs.getConstVal();
-    int rhsVal = (int) rhs.getConstVal();
+    long lhsVal = lhs.getConstVal();
+    long rhsVal = rhs.getConstVal();
     switch (opcode) {
       case LLVM.LLVMAdd:
         return DataFlowVal.getConst(lhsVal + rhsVal);
