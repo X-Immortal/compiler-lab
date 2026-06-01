@@ -211,12 +211,8 @@ public class ConstantPropagationPass implements Pass {
   private DataFlowVal getVal(LLVMValueRef val, Map<LLVMValueRef, DataFlowVal> vals) {
     if (LLVM.LLVMIsAConstantInt(val) != null) {
       return DataFlowVal.getConst(val);
-    }
-//    else if (LLVM.LLVMIsAGlobalVariable(val) != null) {
-//      return globalVars.get(val);
-//    }
-    else {
-      return vals.getOrDefault(val, DataFlowVal.getUndef());
+    } else {
+      return vals.get(val);
     }
   }
 
