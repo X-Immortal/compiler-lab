@@ -168,9 +168,9 @@ public class ConstantPropagationPass implements Pass {
       case LLVM.LLVMStore:
         LLVMValueRef storeVal = LLVM.LLVMGetOperand(inst, 0);
         LLVMValueRef storeVar = LLVM.LLVMGetOperand(inst, 1);
-        if (LLVM.LLVMIsAGlobalVariable(storeVar) == null) {
-          vals.put(storeVar, getVal(storeVal, vals));
-        }
+//        if (LLVM.LLVMIsAGlobalVariable(storeVar) == null) {
+//          vals.put(storeVar, getVal(storeVal, vals));
+//        }
         break;
       case LLVM.LLVMLoad:
       case LLVM.LLVMSExt:
