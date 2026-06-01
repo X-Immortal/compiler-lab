@@ -65,26 +65,30 @@ public class ConstantPropagationPass implements Pass {
 
     LLVMValueRef main = LLVM.LLVMGetFirstFunction(cfg.getMod());
     HashMap<LLVMValueRef, DataFlowVal> vars = new HashMap<>();
+    LLVMValueRef first = null;
     for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(main);
           bb != null;
           bb = LLVM.LLVMGetNextBasicBlock(bb)) {
       for (LLVMValueRef inst = LLVM.LLVMGetFirstInstruction(bb);
             inst != null;
             inst = LLVM.LLVMGetNextInstruction(inst)) {
+        first = first == null ? inst : first;
         in.put(inst, new HashMap<>());
         out.put(inst, new HashMap<>());
         worklist.offer(inst);
         if (LLVM.LLVMGetTypeKind(LLVM.LLVMTypeOf(inst)) != LLVM.LLVMVoidTypeKind) {
           vars.put(inst, DataFlowVal.getUndef());
-        } else if (LLVM.LLVMGetInstructionOpcode(inst) == LLVM.LLVMStore) {
-          LLVMValueRef var = LLVM.LLVMGetOperand(inst, 1);
-          if (LLVM.LLVMIsAGlobalVariable(var) != null) {
-            globalVars.put(var, DataFlowVal.getNAC());
-          }
         }
+//        else if (LLVM.LLVMGetInstructionOpcode(inst) == LLVM.LLVMStore) {
+//          LLVMValueRef var = LLVM.LLVMGetOperand(inst, 1);
+//          if (LLVM.LLVMIsAGlobalVariable(var) != null) {
+//            globalVars.put(var, DataFlowVal.getNAC());
+//          }
+//        }
       }
     }
 
+    in.get(first).putAll(globalVars);
     in.forEach((var, vals) -> {
       vals.putAll(vars);
     });
@@ -205,10 +209,12 @@ public class ConstantPropagationPass implements Pass {
   private DataFlowVal getVal(LLVMValueRef val, Map<LLVMValueRef, DataFlowVal> vals) {
     if (LLVM.LLVMIsAConstantInt(val) != null) {
       return DataFlowVal.getConst(val);
-    } else if (LLVM.LLVMIsAGlobalVariable(val) != null) {
-      return globalVars.get(val);
-    } else {
-      return vals.get(val);
+    }
+//    else if (LLVM.LLVMIsAGlobalVariable(val) != null) {
+//      return globalVars.get(val);
+//    }
+    else {
+      return vals.getOrDefault(val, DataFlowVal.getUndef());
     }
   }
 
