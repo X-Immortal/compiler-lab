@@ -17,7 +17,7 @@ public class DeadCodePass implements Pass {
   public boolean accept(CFG cfg) {
     this.cfg = cfg;
     clear();
-    fixCondBr();
+//    fixCondBr();
     trySimplifyBr();
     reduceUnreachableBasicBlock();
     mergeBr();
