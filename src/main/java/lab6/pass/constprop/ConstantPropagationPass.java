@@ -96,7 +96,6 @@ public class ConstantPropagationPass implements Pass {
   }
 
   private void analyzeDataFlow() {
-    boolean first = true;
     while (!worklist.isEmpty()) {
       LLVMValueRef inst = worklist.poll();
       Map<LLVMValueRef, DataFlowVal> oldOut = out.get(inst);
@@ -108,9 +107,7 @@ public class ConstantPropagationPass implements Pass {
           outs.get(var).add(val);
         });
       }
-      if (first) {
-        first = false;
-      } else {
+      if (!outs.isEmpty()) {
         in.put(inst, meetAll(outs));
       }
       out.put(inst, transfer(inst));
@@ -170,9 +167,7 @@ public class ConstantPropagationPass implements Pass {
       case LLVM.LLVMStore:
         LLVMValueRef storeVal = LLVM.LLVMGetOperand(inst, 0);
         LLVMValueRef storeVar = LLVM.LLVMGetOperand(inst, 1);
-//        if (LLVM.LLVMIsAGlobalVariable(storeVar) == null) {
-          vals.put(storeVar, getVal(storeVal, vals));
-//        }
+        vals.put(storeVar, getVal(storeVal, vals));
         break;
       case LLVM.LLVMLoad:
       case LLVM.LLVMSExt:
