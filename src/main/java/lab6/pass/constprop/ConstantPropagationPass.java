@@ -74,7 +74,8 @@ public class ConstantPropagationPass implements Pass {
 //    }
 
     LLVMValueRef first = LLVM.LLVMGetFirstInstruction(LLVM.LLVMGetFirstBasicBlock(main));
-    Map<LLVMValueRef, DataFlowVal> firstMap = in.get(first);
+    Map<LLVMValueRef, DataFlowVal> firstMap = new HashMap<>();
+    in.put(first, firstMap);
     for (LLVMValueRef gVar = LLVM.LLVMGetFirstGlobal(cfg.getMod());
          gVar != null;
          gVar = LLVM.LLVMGetNextGlobal(gVar)) {
