@@ -56,14 +56,12 @@ public class ConstantPropagationPass implements Pass {
   private void init() {
     LLVMValueRef main = LLVM.LLVMGetFirstFunction(cfg.getMod());
     HashMap<LLVMValueRef, DataFlowVal> vars = new HashMap<>();
-    LLVMValueRef first = null;
     for (LLVMBasicBlockRef bb = LLVM.LLVMGetFirstBasicBlock(main);
           bb != null;
           bb = LLVM.LLVMGetNextBasicBlock(bb)) {
       for (LLVMValueRef inst = LLVM.LLVMGetFirstInstruction(bb);
             inst != null;
             inst = LLVM.LLVMGetNextInstruction(inst)) {
-        first = first == null ? inst : first;
         in.put(inst, new HashMap<>());
         out.put(inst, new HashMap<>());
         worklist.offer(inst);
@@ -73,21 +71,28 @@ public class ConstantPropagationPass implements Pass {
       }
     }
 
-    Map<LLVMValueRef, DataFlowVal> firstMap = in.get(first);
+    Map<LLVMValueRef, DataFlowVal> globalVars = new HashMap<>();
+    Map<LLVMValueRef, DataFlowVal> initGVars = new HashMap<>();
     for (LLVMValueRef gVar = LLVM.LLVMGetFirstGlobal(cfg.getMod());
          gVar != null;
          gVar = LLVM.LLVMGetNextGlobal(gVar)) {
       LLVMValueRef initVal = LLVM.LLVMGetInitializer(gVar);
-      firstMap.put(gVar, DataFlowVal.getConst(initVal));
+      initGVars.put(gVar, DataFlowVal.getConst(initVal));
+      globalVars.put(gVar, DataFlowVal.getUndef());
     }
 
     in.forEach((var, vals) -> {
       vals.putAll(vars);
+      vals.putAll(globalVars);
     });
 
     out.forEach((var, vals) -> {
       vals.putAll(vars);
+      vals.putAll(globalVars);
     });
+
+    LLVMValueRef firstInst = LLVM.LLVMGetFirstInstruction(LLVM.LLVMGetFirstBasicBlock(main));
+    in.get(firstInst).putAll(initGVars);
   }
 
   private void analyzeDataFlow() {
