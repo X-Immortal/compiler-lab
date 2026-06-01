@@ -91,13 +91,13 @@ public class DeadCodePass implements Pass {
     for (LLVMBasicBlockRef bb : singleBrBB) {
       LLVMValueRef br = LLVM.LLVMGetFirstInstruction(bb);
       LLVMBasicBlockRef nextBB = LLVM.LLVMGetSuccessor(br, 0);
-      if (bb.equals(nextBB)) {
-        if (cfg.getAllPredecessors(bb).size() == 1) {
-          cfg.removeBasicBlock(bb);
-          LLVM.LLVMDeleteBasicBlock(bb);
-        }
-        continue;
-      }
+//      if (bb.equals(nextBB)) {
+//        if (cfg.getAllPredecessors(bb).size() == 1) {
+//          cfg.removeBasicBlock(bb);
+//          LLVM.LLVMDeleteBasicBlock(bb);
+//        }
+//        continue;
+//      }
       for (LLVMBasicBlockRef prevBB : cfg.getAllPredecessors(bb)) {
         LLVMValueRef oldBr = LLVM.LLVMGetBasicBlockTerminator(prevBB);
         LLVMBuilderRef builder = LLVM.LLVMCreateBuilder();
@@ -119,11 +119,11 @@ public class DeadCodePass implements Pass {
         cfg.link(prevBB, nextBB);
       }
       LLVMBasicBlockRef entryBB = LLVM.LLVMGetFirstBasicBlock(main);
-//      if (!bb.equals(entryBB) || cfg.getAllPredecessors(nextBB).size() == 1) {
+      if (!bb.equals(entryBB) || cfg.getAllPredecessors(nextBB).size() == 1) {
         cfg.removeBasicBlock(bb);
         LLVM.LLVMDeleteBasicBlock(bb);
         changed = true;
-//      }
+      }
     }
 
     if (changed)  this.changed = true;
