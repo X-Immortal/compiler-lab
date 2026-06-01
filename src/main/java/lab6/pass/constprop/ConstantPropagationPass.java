@@ -99,6 +99,7 @@ public class ConstantPropagationPass implements Pass {
   }
 
   private void analyzeDataFlow() {
+    boolean first = true;
     while (!worklist.isEmpty()) {
       LLVMValueRef inst = worklist.poll();
       Map<LLVMValueRef, DataFlowVal> oldOut = out.get(inst);
@@ -110,7 +111,11 @@ public class ConstantPropagationPass implements Pass {
           outs.get(var).add(val);
         });
       }
-      in.put(inst, meetAll(outs));
+      if (first) {
+        first = false;
+      } else {
+        in.put(inst, meetAll(outs));
+      }
       out.put(inst, transfer(inst));
 
       if (!out.get(inst).equals(oldOut)) {
