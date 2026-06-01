@@ -50,9 +50,7 @@ public class UnusedVariablePass implements Pass {
             break;
           case LLVM.LLVMStore:
             LLVMValueRef storeVar = LLVM.LLVMGetOperand(inst, 1);
-//            if (LLVM.LLVMIsAGlobalVariable(storeVar) == null) {
-              addUnusedVarDef(storeVar, inst);
-//            }
+            addUnusedVarDef(storeVar, inst);
             break;
           default:
             break;
