@@ -169,7 +169,7 @@ public class ConstantPropagationPass implements Pass {
         LLVMValueRef storeVal = LLVM.LLVMGetOperand(inst, 0);
         LLVMValueRef storeVar = LLVM.LLVMGetOperand(inst, 1);
 //        if (LLVM.LLVMIsAGlobalVariable(storeVar) == null) {
-//          vals.put(storeVar, getVal(storeVal, vals));
+          vals.put(storeVar, getVal(storeVal, vals));
 //        }
         break;
       case LLVM.LLVMLoad:
