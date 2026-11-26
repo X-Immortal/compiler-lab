@@ -1,0 +1,14 @@
+int x = 5;
+int y = 3;
+
+int main() {
+    if (x < y) {
+        return 11;
+    } else {
+        if (x == y) {
+            return 22;
+        } else {
+            return 33;
+        }
+    }
+}

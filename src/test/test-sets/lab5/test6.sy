@@ -1,0 +1,20 @@
+int x = 56;
+int y = 98;
+
+int main() {
+    int a = x;
+    int b = y;
+    int c = 0;
+    int d = 0;
+    while (b != 0) {
+        if (a > b) {
+            a = a - b;
+            c = c + 1;
+        } else {
+            b = b - a;
+            d = d + 1;
+        }
+    }
+    int result = a;
+    return result + c - d;
+}

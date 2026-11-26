@@ -1,18 +1,22 @@
-*
-!.gitignore
-!Makefile
-!Makefile.git
-!submit.sh
+# Build outputs and generated sources
+build/
+classes/
+out/
+.gradle/
+src/main/gen/
+src/main/antlr/.antlr/
+src/main/antlr/**/*.tokens
+src/main/antlr/**/*.interp
+src/main/antlr/**/*Lexer.java
+src/main/antlr/**/*Parser.java
+src/main/antlr/**/*Listener.java
+src/main/antlr/**/*BaseListener.java
+src/main/antlr/**/*Visitor.java
+src/main/antlr/**/*BaseVisitor.java
+src/test/output/
 
-!/src/
-!/src/main/
-
-!/src/main/java/
-/src/main/java/**
-!/src/main/java/**/
-!/src/main/java/**/*.java
-
-!/src/main/antlr/
-/src/main/antlr/**
-!/src/main/antlr/**/
-!/src/main/antlr/**/*.g4
+# IDE and local tooling
+.idea/
+*.iml
+.agents/
+.codex/
