@@ -18,13 +18,25 @@ repositories {
     maven { url = uri('https://jitpack.io') }
 }
 
+def loadStudentId = {
+    def makefileGit = file('Makefile.git')
+    if (!makefileGit.exists()) {
+        throw new GradleException('Makefile.git not found; cannot read STUID.')
+    }
+    def matcher = (makefileGit.getText('UTF-8') =~ /(?m)^\s*STUID\s*:?=\s*([^\s#]+)/)
+    if (!matcher.find()) {
+        throw new GradleException('STUID is not defined in Makefile.git.')
+    }
+    return matcher.group(1).trim()
+}
+
 ext {
     antlrVersion = '4.9.1'
     llvm4jVersion = '0.1.2-SNAPSHOT'
     junitVersion = '5.10.2'
     guavaVersion = '33.4.3-jre'
     llvmPlatformVersion = '13.0.1-1.5.7'
-    studentId = '24xxxxxxx'
+    studentId = loadStudentId()
 }
 
 dependencies {
@@ -168,10 +180,11 @@ def gitTrace = { label ->
         ignoreExitValue = true
     }
     exec {
+        environment 'TRACE_STUID', studentId
         commandLine 'bash', '-lc', """
             (
               echo "> ${label}" && \
-              echo ${studentId} && \
+              printf '%s\\n' "\$TRACE_STUID" && \
               id -un && \
               uname -a && \
               uptime && \
