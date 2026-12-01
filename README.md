@@ -2,7 +2,7 @@
 
 NJU 编译原理课程实验完整仓库（SysY 前端 + LLVM IR 生成 + RISC-V 后端 + IR 优化，`lab0`–`lab6`）。
 
-仓库在保留课程原始 `Makefile`、`Makefile.git` trace 与 `make submit` 提交流程的同时，集成了自建的 Gradle + IDEA + 参数化 JUnit 测试框架与实验文档。如果你只需要不含个人实验实现的纯框架模板，见 [compiler-lab-framework](https://github.com/X-Immortal/compiler-lab-framework)。
+仓库集成了 Gradle + IDEA + 参数化 JUnit 测试框架与实验文档，构建、运行和测试通过标准 Gradle 任务执行。如果你只需要不含个人实验实现的纯框架模板，见 [compiler-lab-framework](https://github.com/X-Immortal/compiler-lab-framework)。
 
 ## 实验内容与分支
 
@@ -15,7 +15,7 @@ NJU 编译原理课程实验完整仓库（SysY 前端 + LLVM IR 生成 + RISC-V
 - `lab6`：LLVM IR 优化 Pass——常量传播、无用变量消除、死代码消除（`src/main/java/lab6/`）
 - `main`：完整实现 + 集成的 Gradle/JUnit 测试框架、参考输出生成脚本与实验讲义（`documents/`）
 
-> 注：历史分支 `lab0`–`lab6` 按课程要求保留原始里程碑提交；脱敏与完整框架归档提交在 `main` 上。
+> 历史分支 `lab0`–`lab6` 保留课程里程碑及当时的构建脚本。以下构建说明适用于 `main`。
 
 ## 目录结构
 
@@ -29,15 +29,20 @@ NJU 编译原理课程实验完整仓库（SysY 前端 + LLVM IR 生成 + RISC-V
 
 ## 构建与测试
 
+构建、运行和测试独立于版本控制；需要保存代码变更时，手动执行 Git 暂存与提交。
+
 ```bash
-# 仅编译主代码与测试（不触发 git trace）
+# 编译主代码与测试
 ./gradlew testClasses
 
-# 运行全量测试（注意：默认 Gradle run / test 任务会触发 traceCommit）
+# 运行全量测试
 ./gradlew test
 
 # 运行单个测试类 / 单个样例
 ./gradlew test --tests lab4.LLVMIRTest -Dcase=test1.sy
+
+# 运行编译器
+./gradlew run -PappArgs="input.sy output.ll"
 ```
 
 依赖说明：`lab4` / `lab6` 部分测试需要本机具备 `lli`，`lab5` 测试直接调用仓库内置的 `src/test/tools/rars.jar`（Java 11+）。

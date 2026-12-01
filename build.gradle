@@ -18,25 +18,12 @@ repositories {
     maven { url = uri('https://jitpack.io') }
 }
 
-def loadStudentId = {
-    def makefileGit = file('Makefile.git')
-    if (!makefileGit.exists()) {
-        throw new GradleException('Makefile.git not found; cannot read STUID.')
-    }
-    def matcher = (makefileGit.getText('UTF-8') =~ /(?m)^\s*STUID\s*:?=\s*([^\s#]+)/)
-    if (!matcher.find()) {
-        throw new GradleException('STUID is not defined in Makefile.git.')
-    }
-    return matcher.group(1).trim()
-}
-
 ext {
     antlrVersion = '4.9.1'
     llvm4jVersion = '0.1.2-SNAPSHOT'
     junitVersion = '5.10.2'
     guavaVersion = '33.4.3-jre'
     llvmPlatformVersion = '13.0.1-1.5.7'
-    studentId = loadStudentId()
 }
 
 dependencies {
@@ -164,73 +151,12 @@ application {
 }
 
 tasks.named('run') {
-    dependsOn tasks.named('traceCompile')
     if (project.hasProperty('appArgs')) {
         args project.property('appArgs').toString().split(/\s+/).findAll { !it.isBlank() }
     }
 }
 
-def gitTrace = { label ->
-    exec {
-        commandLine 'git', 'add', '.', '-A', '--ignore-errors'
-        ignoreExitValue = true
-    }
-    exec {
-        commandLine 'bash', '-lc', 'while (test -e .git/index.lock); do sleep 0.1; done'
-        ignoreExitValue = true
-    }
-    exec {
-        environment 'TRACE_STUID', studentId
-        commandLine 'bash', '-lc', """
-            (
-              echo "> ${label}" && \
-              printf '%s\\n' "\$TRACE_STUID" && \
-              id -un && \
-              uname -a && \
-              uptime && \
-              (head -c 20 /dev/urandom | hexdump -v -e '"%02x"') && \
-              echo
-            ) | git commit -F - -q --author='tracer-compiler2022 <compilers@software.nju.edu.cb>' --no-verify --allow-empty
-        """.stripIndent().trim()
-        ignoreExitValue = true
-    }
-    exec {
-        commandLine 'sync'
-        ignoreExitValue = true
-    }
-}
-
-def traceMakeCommit = tasks.register('traceMakeCommit') {
-    group = 'trace'
-    description = 'Record the make trace commit from the original Makefile.'
-    dependsOn generateProjectGrammars
-    doLast {
-        gitTrace('make')
-    }
-}
-
-tasks.named('compileJava') {
-    mustRunAfter traceMakeCommit
-}
-
-tasks.register('traceCompile') {
-    group = 'trace'
-    description = 'Mirror make compile: generate grammar, trace with label make, then compile classes.'
-    dependsOn traceMakeCommit
-    dependsOn tasks.named('classes')
-}
-
-def traceTestCommit = tasks.register('traceTestCommit') {
-    group = 'trace'
-    description = 'Record the test trace commit from the original Makefile.'
-    dependsOn tasks.named('traceCompile')
-    doLast {
-        gitTrace('test')
-    }
-}
-
 tasks.named('test') {
-    dependsOn traceTestCommit
     useJUnitPlatform()
 
     def singleCase = System.getProperty('case')

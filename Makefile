@@ -1,8 +1,5 @@
-include Makefile.git
-
 export CLASSPATH=/usr/local/lib/antlr-*-complete.jar
 
-DOMAINNAME = oj.compilers.cpl.icu
 ANTLR = java -jar /usr/local/lib/antlr-*-complete.jar -listener -visitor -long-messages
 JAVAC = javac -g
 JAVA = java
@@ -15,7 +12,6 @@ ANTLRPATH = $(shell find /usr/local/lib -name "antlr-*-complete.jar")
  
 
 compile: antlr
-	$(call git_commit,"make")
 	mkdir -p classes
 	$(JAVAC) -classpath $(ANTLRPATH) $(JAVAFILE) -d classes
 
@@ -28,7 +24,6 @@ antlr: $(LFILE) $(PFILE)
 
 
 test: compile
-	$(call git_commit, "test")
 	nohup java -classpath ./classes:$(ANTLRPATH) Main ./tests/test1.sysy &
 
 
@@ -39,9 +34,4 @@ clean:
 	rm -rf src/main/antlr/.antlr
 
 
-submit: clean
-	git gc
-	bash submit.sh
-
-
-.PHONY: compile antlr test run clean submit
+.PHONY: compile antlr test run clean
